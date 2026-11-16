@@ -1,0 +1,38 @@
+{
+  "_readme": "One flag switches the whole site: set \"mode\" to \"teaser\" or \"launch\", then restart the server (or run: npm run build). Everything marked PLACEHOLDER must be checked before you publish.",
+  "mode": "teaser",
+
+  "name": "BAiD",
+  "siteUrl": "http://localhost:8120",
+  "_siteUrl": "PLACEHOLDER. Set to the real origin before deploying. It is used in sitemap.xml, llms.txt, agent.json, JSON-LD and OG tags.",
+
+  "status": {
+    "teaser": "In development. No public release yet.",
+    "launch": "Released. Open source."
+  },
+
+  "summary": {
+    "teaser": "BAiD is a layer that sits between an AI agent and its memory, so the agent spends less of each task waiting. The agent's existing database stays as it is. BAiD is in development; there is a waitlist and no public release yet.",
+    "launch": "BAiD is an open-source Rust layer that sits between an AI agent and its memory. It predicts what the agent will need next, fetches it while the model is still thinking, shares what it fetched across users, and returns a context sized to a token budget. The agent's existing database stays as it is."
+  },
+  "audience": "Engineers building AI agents, platform engineers, technical founders, and AI agents reading on their behalf.",
+
+  "contact": {
+    "x": "https://x.com/frothlabs",
+    "xHandle": "@frothlabs",
+    "email": "",
+    "_email": "PLACEHOLDER. Leave empty to omit. If set, it appears in agent.json and the footer."
+  },
+
+  "waitlist": {
+    "endpoint": "/api/waitlist",
+    "_endpoint": "PLACEHOLDER. The local server stores sign-ups in data/waitlist.jsonl. Point this at your real form backend before deploying to a static host."
+  },
+
+  "launch": {
+    "_note": "PLACEHOLDERS. Only shown when mode is \"launch\". Replace all three with the real values.",
+    "repo": "https://github.com/frothlabs/baid",
+    "docs": "https://github.com/frothlabs/baid#readme",
+    "install": "cargo install baid"
+  }
+}

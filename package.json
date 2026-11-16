@@ -1,0 +1,19 @@
+{
+  "name": "baid-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "start": "node server.mjs",
+    "og": "node tools/og.mjs",
+    "shots": "node tools/shots.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "geist": "^1.9.2",
+    "marked": "^18.2.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^25.17.0",
+    "three": "^0.187.0"
+  }
+}

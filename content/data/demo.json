@@ -1,0 +1,156 @@
+{
+  "_readme": "ILLUSTRATIVE NUMBERS. Every number shown in the hero figure, and in its text equivalent, comes from this file. They are made up to show the shape of the idea. They are not measurements. Edit them here and rebuild.",
+  "label": "Illustrative timings, not a benchmark.",
+  "unit": "s",
+  "steps": [
+    {
+      "think": 1.4,
+      "wait": 0.9,
+      "store": "graph database",
+      "waitAhead": 0.9,
+      "note": "first lookup: nothing to go on yet"
+    },
+    {
+      "think": 1.3,
+      "wait": 1.1,
+      "store": "vector store",
+      "waitAhead": 0.1
+    },
+    {
+      "think": 1.6,
+      "wait": 0.7,
+      "store": "object storage",
+      "waitAhead": 0.1
+    },
+    {
+      "think": 1.2,
+      "wait": 1.0,
+      "store": "graph database",
+      "waitAhead": 0.1
+    },
+    {
+      "think": 1.1,
+      "wait": 0,
+      "store": "",
+      "waitAhead": 0,
+      "note": "final answer"
+    }
+  ],
+  "stories": [
+    {
+      "id": "support",
+      "name": "Support agent",
+      "line": "A customer asks why they were charged twice. The agent walks their account history, then the billing docs, then answers.",
+      "memory": "graph database, vector store",
+      "steps": [
+        {
+          "think": 1.2,
+          "wait": 1.0,
+          "waitAhead": 1.0
+        },
+        {
+          "think": 1.0,
+          "wait": 0.9,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 1.4,
+          "wait": 1.1,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.9,
+          "wait": 0,
+          "waitAhead": 0
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "name": "Coding agent",
+      "line": "Asked to fix a failing test, the agent reads a file, searches the index, reads three more files, then writes the change.",
+      "memory": "object storage, vector store",
+      "steps": [
+        {
+          "think": 1.5,
+          "wait": 0.6,
+          "waitAhead": 0.6
+        },
+        {
+          "think": 0.8,
+          "wait": 0.9,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.9,
+          "wait": 0.5,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.7,
+          "wait": 0.5,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 1.1,
+          "wait": 0.6,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 1.8,
+          "wait": 0,
+          "waitAhead": 0
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "name": "Research agent",
+      "line": "One question, seven sources. The agent follows each citation to the next before it writes a word.",
+      "memory": "graph database",
+      "steps": [
+        {
+          "think": 0.8,
+          "wait": 0.8,
+          "waitAhead": 0.8
+        },
+        {
+          "think": 0.6,
+          "wait": 0.7,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.7,
+          "wait": 0.8,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.6,
+          "wait": 0.7,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.7,
+          "wait": 0.9,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.6,
+          "wait": 0.7,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 0.7,
+          "wait": 0.8,
+          "waitAhead": 0.1
+        },
+        {
+          "think": 1.6,
+          "wait": 0,
+          "waitAhead": 0
+        }
+      ]
+    }
+  ],
+  "_stories": "ILLUSTRATIVE SCENARIOS. Made-up examples of where agents wait. They are not customers and the timings are not measurements."
+}

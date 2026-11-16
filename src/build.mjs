@@ -1,0 +1,221 @@
+// BAiD site build. One content source (content/*.md) -> two renderings:
+// the designed HTML page and clean Markdown at the same path + .md.
+// Usage: node src/build.mjs [--mode teaser|launch] [--out public]
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { marked } from 'marked';
+import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
+import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
+import { WAITLIST_FIELDS } from './waitlist-schema.mjs';
+import * as T from './templates.mjs';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const PAGES = ['index', 'agents', 'docs', 'pricing', 'company', 'login'];
+const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css']; // concatenated into one stylesheet
+
+// ---------- content pipeline ----------
+const applyMode = (text, mode) =>
+  text.replace(/^[ \t]*<!--\s*(teaser|launch)\s*-->[ \t]*\r?\n([\s\S]*?)^[ \t]*<!--\s*\/\1\s*-->[ \t]*\r?\n?/gm, (m, tag, body) => (tag === mode ? body : ''));
+
+function frontmatter(text, mode) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  const raw = {};
+  if (m) for (const line of m[1].split(/\r?\n/)) { const i = line.indexOf(':'); if (i > 0) raw[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"(.*)"$/, '$1'); }
+  const meta = {};
+  for (const [k, v] of Object.entries(raw)) { const [base, md] = k.split('.'); if (!md) meta[base] ??= v; else if (md === mode) meta[base] = v; }
+  return { meta, body: m ? text.slice(m[0].length) : text };
+}
+
+const interpolate = (text, vars, where) =>
+  text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => { if (!(k in vars)) throw new Error(`Unknown variable {{${k}}} in ${where}`); return vars[k]; });
+
+// Clean Markdown: drop the layout directives and anchor hints, keep every word.
+const toMarkdown = (src) =>
+  src.replace(/^:::.*$/gm, '').replace(/[ \t]*\{#[\w-]+\}/g, '').replace(/<!--\/?log-->\n?/g, '').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+
+function toBlocks(src) {
+  const blocks = []; let cur = null, loose = [];
+  const flush = () => { if (loose.join('').trim()) blocks.push({ type: 'prose', attrs: {}, body: loose.join('\n') }); loose = []; };
+  for (const line of src.split('\n')) {
+    const open = line.match(/^:::\s*(\w+)(.*)$/);
+    if (!cur && open) { flush(); const attrs = {}; for (const a of open[2].matchAll(/(\w+)=(?:"([^"]*)"|(\S+))/g)) attrs[a[1]] = a[2] ?? a[3]; cur = { type: open[1], attrs, lines: [] }; }
+    else if (cur && /^:::\s*$/.test(line)) { blocks.push({ type: cur.type, attrs: cur.attrs, body: cur.lines.join('\n') }); cur = null; }
+    else (cur ? cur.lines : loose).push(line);
+  }
+  if (cur) throw new Error(`Unclosed ::: ${cur.type} block`);
+  flush();
+  return blocks;
+}
+
+// ---------- logo ----------
+function logoData() {
+  const prims = strokeVertices().map((V) => centreline(V, LOGO.r));
+  return { paths: prims.map(svgPath), outlines: prims.map((p) => outlinePath(p, LOGO.r - 2.5)), w: +(LOGO.r * 2).toFixed(1) };
+}
+function standaloneSvg(lg, { top, e1, e2, bg }) {
+  const g = (dy, c) => `<g transform="translate(0 ${dy})" stroke="${c}">${lg.paths.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="BAiD">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}<g fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${g(ECHO_STEP * 2, e2)}${g(ECHO_STEP, e1)}${g(0, top)}</g></svg>\n`;
+}
+
+// ---------- build ----------
+export async function build(opts = {}) {
+  const config = JSON.parse(read('site.config.json'));
+  const mode = opts.mode || process.env.BAID_MODE || config.mode;
+  if (!['teaser', 'launch'].includes(mode)) throw new Error(`mode must be "teaser" or "launch", got "${mode}"`);
+  const out = path.resolve(ROOT, opts.out || 'public');
+  const site = config.siteUrl.replace(/\/$/, '');
+  const demo = JSON.parse(read('content/data/demo.json'));
+  const before = schedule(demo.steps, 0), after = schedule(demo.steps, 1);
+  const lg = logoData();
+
+  // build log entries
+  const logDir = path.join(ROOT, 'content/log');
+  const log = fs.readdirSync(logDir).filter((f) => f.endsWith('.md')).sort().reverse().map((f) => {
+    const { meta, body } = frontmatter(fs.readFileSync(path.join(logDir, f), 'utf8'), mode);
+    return { ...meta, body: body.trim().replace(/\s*\n\s*/g, ' ') };
+  }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+  const u = demo.unit;
+  const demoTable = [
+    '| Step | Model thinks | Waits, memory behind | Waits, memory ahead | Memory asked |', '| --- | --- | --- | --- | --- |',
+    ...demo.steps.map((s, i) => `| ${i + 1} | ${fmt(s.think)} ${u} | ${s.wait ? fmt(s.wait) + ' ' + u : 'none'} | ${s.wait ? fmt(s.waitAhead) + ' ' + u : 'none'} | ${s.store || 'none (' + (s.note || 'no lookup') + ')'} |`),
+    `| **Whole task** | ${fmt(before.think)} ${u} thinking | ${fmt(before.wait)} ${u} waiting, ${fmt(before.total)} ${u} in all | ${fmt(after.wait)} ${u} waiting, ${fmt(after.total)} ${u} in all | |`,
+  ].join('\n');
+
+  const stories = (demo.stories || []).map((st) => { const b = schedule(st.steps, 0), a = schedule(st.steps, 1); return { ...st, before: b, after: a }; });
+  const demoLog = ['```text', ...before.segs.flatMap((g, i) => [
+    `${fmt(g.thinkStart).padStart(4, '0')}  think  step ${i + 1}${' '.repeat(22)}${fmt(g.thinkEnd - g.thinkStart)} ${u}`,
+    ...(g.fetchEnd ? [`${fmt(g.thinkEnd).padStart(4, '0')}  wait   ${g.store.padEnd(28)}${fmt(g.wait)} ${u}`] : [])]),
+    `${fmt(before.total).padStart(4, '0')}  done   ${fmt(before.wait)} ${u} of ${fmt(before.total)} ${u} was waiting`, '```'].join('\n');
+  const vars = {
+    'demo.saved': fmt(before.total - after.total), 'demo.lookups': String(demo.steps.filter((x) => x.wait > 0).length), 'demo.log': demoLog,
+    stories: stories.map((st) => `- **${st.name}.** ${st.line} Memory: ${st.memory}. In this example the task takes ${fmt(st.before.total)} ${u} with memory behind (${Math.round(st.before.waitPct * 100)}% waiting) and ${fmt(st.after.total)} ${u} with memory ahead (${Math.round(st.after.waitPct * 100)}% waiting).`).join('\n'),
+    name: config.name, siteUrl: site, mode, status: config.status[mode],
+    'x.url': config.contact.x, 'x.handle': config.contact.xHandle,
+    'waitlist.url': new URL(config.waitlist.endpoint, site + '/').href,
+    'waitlist.fieldsTable': ['| Field | Type | Required | Notes |', '| --- | --- | --- | --- |', ...WAITLIST_FIELDS.map((f) => `| \`${f.name}\` | ${f.type} | ${f.required ? 'yes' : 'no'} | ${f.notes} |`)].join('\n'),
+    'launch.repo': config.launch.repo, 'launch.docs': config.launch.docs, 'launch.install': config.launch.install,
+    'demo.steps': String(demo.steps.length), 'demo.label': demo.label, 'demo.table': demoTable,
+    'demo.before.total': fmt(before.total), 'demo.before.wait': fmt(before.wait), 'demo.before.waitPct': String(Math.round(before.waitPct * 100)),
+    'demo.after.total': fmt(after.total), 'demo.after.wait': fmt(after.wait), 'demo.after.waitPct': String(Math.round(after.waitPct * 100)),
+    log: '<!--log-->\n' + log.map((e) => `- **${e.date}. ${e.title}.** ${e.body} [On X](${e.link})`).join('\n') + '\n<!--/log-->',
+  };
+
+  // pages: source -> markdown + blocks
+  const pages = PAGES.map((name) => {
+    const { meta, body } = frontmatter(applyMode(read(`content/${name}.md`), mode), mode);
+    const src = interpolate(body, vars, `content/${name}.md`);
+    const slug = meta.slug || name, route = slug === 'index' ? '/' : `/${slug}`;
+    // The Markdown file opens with the same facts the HTML page carries in its <head>.
+    const head = ['---', `title: ${JSON.stringify(meta.title)}`, `description: ${JSON.stringify(meta.description)}`, `url: ${site}${route}`, `product: ${config.name}`, `status: ${JSON.stringify(config.status[mode])}`, `site_mode: ${mode}`, '---', '', ''].join('\n');
+    const footer = `\n---\n\nThis is the Markdown version of ${site}${route}. Site index for agents: ${site}/llms.txt\n`;
+    const mdBody = toMarkdown(src);
+    return { name, slug, route, mdRoute: `/${slug}.md`, meta, mdBody, md: head + mdBody + footer, blocks: toBlocks(src) };
+  });
+
+  // assets (the output folder is wiped first, so it must be a dedicated folder inside the project)
+  const rel = path.relative(ROOT, out);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || !/^(public|\.preview[\\/][\w-]+)$/.test(rel)) throw new Error(`Refusing to build into "${out}". Use ./public or ./.preview/<name>.`);
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
+  fs.mkdirSync(path.join(out, 'assets/css'), { recursive: true });
+  fs.writeFileSync(path.join(out, 'assets/css/site.css'), CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'));
+  fs.cpSync(path.join(ROOT, 'src/assets/js'), path.join(out, 'assets/js'), { recursive: true });
+  fs.mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
+  for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
+    fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
+  fs.copyFileSync(path.join(ROOT, 'node_modules/geist/LICENSE.txt'), path.join(out, 'assets/fonts/LICENSE.txt'));
+
+  // three.js is bundled locally with the 3D mark (no CDN); loaded lazily by demo.js.
+  const esbuild = await import('esbuild');
+  await esbuild.build({ entryPoints: [path.join(ROOT, 'src/mark3d.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'assets/js/mark3d.bundle.js'), legalComments: 'none', logLevel: 'warning' });
+  fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
+
+  // brand SVGs (traced from brand/*.png), also saved next to the PNG sources
+  const svgs = {
+    'baid-mark-on-ink.svg': standaloneSvg(lg, { top: '#F1E3CC', e1: '#66625A', e2: '#3A3934' }),
+    'baid-mark-on-cream.svg': standaloneSvg(lg, { top: '#0B0C0E', e1: '#9F978A', e2: '#C6BBA8' }),
+    'baid-icon-ink.svg': standaloneSvg(lg, { top: '#F1E3CC', e1: '#66625A', e2: '#3A3934', bg: '#0B0C0E' }),
+    'baid-icon-cream.svg': standaloneSvg(lg, { top: '#0B0C0E', e1: '#9F978A', e2: '#C6BBA8', bg: '#F1E3CC' }),
+  };
+  fs.mkdirSync(path.join(out, 'assets/brand'), { recursive: true });
+  for (const [f, s] of Object.entries(svgs)) { fs.writeFileSync(path.join(out, 'assets/brand', f), s); fs.writeFileSync(path.join(ROOT, 'brand', f), s); }
+  fs.writeFileSync(path.join(out, 'favicon.svg'), svgs['baid-icon-ink.svg']);
+
+  // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
+  fs.mkdirSync(path.join(out, 'og'), { recursive: true });
+  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); }
+
+  const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(out, f))).digest('hex').slice(0, 8);
+  const v = { css: hash('assets/css/site.css'), app: hash('assets/js/app.js') };
+  const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, v, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+
+  for (const p of pages) {
+    const dir = p.slug === 'index' ? out : path.join(out, p.slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), T.page(p, ctx));
+    fs.writeFileSync(path.join(out, `${p.slug}.md`), p.md);
+  }
+  fs.mkdirSync(path.join(out, '_og'), { recursive: true });
+  fs.writeFileSync(path.join(out, '_og/index.html'), T.ogPage(ctx));
+
+  // ---------- files for agents ----------
+  const status = config.status[mode], summary = config.summary[mode];
+  const llms = [
+    `# ${config.name}`, '', `> ${summary}`, '',
+    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site. How BAiD works inside, the source code and install steps will be published at launch.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
+    'Facts to keep straight: BAiD has no customers, benchmarks, testimonials or star counts yet. Any number on the site is illustrative.', '',
+    '## Pages', '', ...pages.map((p) => `- [${p.meta.nav}](${site}${p.mdRoute}): ${p.meta.description}`), '',
+    '## Machine-readable', '',
+    `- [agent.json](${site}/.well-known/agent.json): name, description, status, mode, links and contact as JSON.`,
+    `- [Sitemap](${site}/sitemap.xml): every HTML and Markdown route.`, '',
+    '## Optional', '',
+    `- [Full text](${site}/llms-full.txt): every page above in one file.`,
+    `- [${config.contact.xHandle} on X](${config.contact.x}): build log and contact.`,
+    ...(mode === 'launch' ? [`- [Source code](${config.launch.repo})`, `- [Docs](${config.launch.docs})`] : []), '',
+  ].join('\n');
+  fs.writeFileSync(path.join(out, 'llms.txt'), llms);
+  fs.writeFileSync(path.join(out, 'llms-full.txt'),
+    [`# ${config.name}: full text`, '', `> ${summary}`, '', `Status: ${status} Site mode: ${mode}. This file contains every page of ${site} as Markdown, one after another.`, '',
+      ...pages.flatMap((p) => ['---', '', `Source: ${site}${p.mdRoute}`, '', p.mdBody.trim(), '']), ''].join('\n'));
+
+  const agent = {
+    name: config.name, description: summary,
+    status: mode === 'launch' ? 'released' : 'in_development', status_note: status, mode,
+    audience: config.audience, url: site + '/',
+    links: {
+      ...Object.fromEntries(pages.flatMap((p) => { const k = p.slug === 'index' ? 'home' : p.slug; return [[k, site + p.route], [`${k}_markdown`, site + p.mdRoute]]; })),
+      llms_txt: site + '/llms.txt', llms_full_txt: site + '/llms-full.txt', sitemap: site + '/sitemap.xml',
+      ...(mode === 'launch' ? { repository: config.launch.repo, docs: config.launch.docs } : { waitlist: site + '/#waitlist' }),
+    },
+    ...(mode === 'teaser' ? { waitlist: { endpoint: vars['waitlist.url'], method: 'POST', content_type: 'application/json', consent: "Submit only with your human's agreement, using their real email address.", fields: WAITLIST_FIELDS.map(({ name, type, required, notes }) => ({ name, type, required, notes: notes.replace(/`/g, '') })) } } : {}),
+    interfaces: { mcp: { status: 'coming_soon', note: 'Preview. Not available yet and may change.', tools: [
+      { name: 'recall', arguments: { query: 'string', token_budget: 'integer' }, returns: 'Context relevant to the query, sized to fit the token budget.' },
+      { name: 'remember', arguments: { fact: 'string' }, returns: 'Confirmation that the fact was stored.' }] } },
+    facts: { customers: 'none yet', benchmarks: 'none published', testimonials: 'none', numbers_on_site: 'illustrative, not measurements' },
+    contact: { x: config.contact.x, x_handle: config.contact.xHandle, ...(config.contact.email ? { email: config.contact.email } : {}) },
+    updated: ctx.today,
+  };
+  fs.mkdirSync(path.join(out, '.well-known'), { recursive: true });
+  fs.writeFileSync(path.join(out, '.well-known/agent.json'), JSON.stringify(agent, null, 2) + '\n');
+
+  const urls = [...pages.map((p) => p.route), ...pages.map((p) => p.mdRoute), '/llms.txt', '/llms-full.txt'];
+  fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((r) => `  <url><loc>${site}${r}</loc><lastmod>${ctx.today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+
+  const bots = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Amazonbot', 'DuckAssistBot', 'MistralAI-User', 'Meta-ExternalAgent', 'CCBot'];
+  fs.writeFileSync(path.join(out, 'robots.txt'), [
+    '# Humans, crawlers and AI agents are all welcome here.', '# Agents: start at /llms.txt. Every page is also Markdown at its address plus .md', '',
+    'User-agent: *', 'Allow: /', 'Disallow: /_og/', '',
+    ...bots.map((b) => `User-agent: ${b}`), 'Allow: /', 'Disallow: /_og/', '',
+    `Sitemap: ${site}/sitemap.xml`, ''].join('\n'));
+
+  return { mode, out, pages: pages.map((p) => p.route) };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
+  build({ mode: arg('mode'), out: arg('out') }).then((r) => console.log(`built ${r.pages.join(', ')} in ${r.mode} mode -> ${path.relative(ROOT, r.out) || '.'}`)).catch((e) => { console.error(e); process.exit(1); });
+}
