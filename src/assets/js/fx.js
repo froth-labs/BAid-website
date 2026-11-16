@@ -2,7 +2,7 @@
 // It is all decoration. The page reads the same with this file missing.
 const root = document.documentElement;
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './motion.js';
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
@@ -90,6 +90,15 @@ function pointer() {
   let x = innerWidth / 2, y = innerHeight / 3, ax = x, ay = y, rx = x, ry = y, raf = 0, live = false;
   const followers = $$('[data-follow]'), letters = $$('.hero h1 .c');
   let rects = [];
+  // the lit patch of the background field: only this small element moves, and its tiles are
+  // shifted back by the same amount so the marks stay put on the page
+  const lit = document.querySelector('.field-lit'), litTiles = lit && lit.firstElementChild, R = 210;
+  const litField = () => {
+    if (!lit) return; const ox = Math.round(x - R), oy = Math.round(y + scrollY - R);
+    lit.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+    litTiles.style.webkitMaskPosition = litTiles.style.maskPosition = `${-ox}px ${-oy}px, ${12 - ox}px ${12 - oy}px`;
+  };
+  addEventListener('scroll', () => { if (live) litField(); }, { passive: true });
   const measure = () => { rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + scrollY]; }); };
   const loop = () => {
     raf = 0;
@@ -102,7 +111,7 @@ function pointer() {
   };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    x = e.clientX; y = e.clientY;
+    x = e.clientX; y = e.clientY; litField();
     if (!live) { live = true; root.classList.add('has-pointer'); measure(); }
     if (!raf) raf = requestAnimationFrame(loop);
     const t = e.target.closest ? e.target : null;
@@ -119,7 +128,7 @@ function pointer() {
       el.style.setProperty('--py', clamp((y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1).toFixed(3));
     });
     // headline letters lift as the pointer passes
-    if (rects.length && scrollY < innerHeight) letters.forEach((c, i) => {
+    if (rects.length && scrollY < innerHeight && !reduce.matches) letters.forEach((c, i) => {
       const k = clamp(1 - Math.hypot(x - rects[i][0], y + scrollY - rects[i][1]) / 170);
       c.style.transform = k > 0.01 ? `translateY(${(-k * k * 9).toFixed(2)}px)` : '';
     });
@@ -128,25 +137,25 @@ function pointer() {
   addEventListener('resize', measure); document.fonts.ready.then(measure); setTimeout(measure, 1600);
   document.addEventListener('pointerdown', () => ring.classList.add('is-down')); document.addEventListener('pointerup', () => ring.classList.remove('is-down'));
 
-  if (reduce.matches) return;
+  // turning motion down mid-visit lets go of anything the pointer had moved
+  reduce.addEventListener('change', () => { if (reduce.matches) $$('.node, .plan, .member, .story, .codetabs, .btn, .hero h1 .c').forEach((el) => { el.style.transform = ''; }); });
   // cards tilt toward the pointer
   $$('.node, .plan, .member, .story, .codetabs').forEach((card) => {
-    card.addEventListener('pointermove', (e) => { const r = card.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5; card.style.transform = `perspective(1000px) rotateX(${(-v * 1.8).toFixed(2)}deg) rotateY(${(u * 2.2).toFixed(2)}deg)`; });
+    card.addEventListener('pointermove', (e) => { if (reduce.matches) return; const r = card.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5; card.style.transform = `perspective(1000px) rotateX(${(-v * 1.8).toFixed(2)}deg) rotateY(${(u * 2.2).toFixed(2)}deg)`; });
     card.addEventListener('pointerleave', () => { card.style.transform = ''; });
   });
   // buttons lean toward the pointer
   $$('.btn:not(.btn--sm)').forEach((b) => {
-    b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * 5}px, ${((e.clientY - r.top) / r.height - 0.5) * 4}px)`; });
+    b.addEventListener('pointermove', (e) => { if (reduce.matches) return; const r = b.getBoundingClientRect(); b.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * 5}px, ${((e.clientY - r.top) / r.height - 0.5) * 4}px)`; });
     b.addEventListener('pointerleave', () => { b.style.transform = ''; });
   });
 }
 
 export function initFx() {
   // headings arrive word by word; the hero headline also gets letters so they can react to the pointer
-  if (!reduce.matches) {
-    $$('.hero h1').forEach((el) => split(el, true));
-    $$('.pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1').forEach((el) => { if (!el.closest('[data-agent]')) split(el, false); });
-  }
+  // (with motion reduced the words are still wrapped, and CSS holds them in place)
+  $$('.hero h1').forEach((el) => split(el, true));
+  $$('.pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1').forEach((el) => { if (!el.closest('[data-agent]')) split(el, false); });
 
   // reveal on scroll, staggered inside each group
   const groups = ['.hero-copy > *', '.fig-wrap', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.stat', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-word', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];

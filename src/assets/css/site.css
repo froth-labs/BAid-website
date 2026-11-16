@@ -323,7 +323,6 @@ html[data-view="agent"] .agent { display: block; }
   .trace-lane { grid-template-columns: 56px minmax(0, 1fr); }
   .trace-key { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-}
+/* "Reduce motion" in the dock (html.reduce-motion, see motion.js). The OS setting is not used: motion plays by default. */
+html.reduce-motion { scroll-behavior: auto; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { transition: none !important; animation: none !important; }

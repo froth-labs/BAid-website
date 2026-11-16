@@ -20,7 +20,7 @@ node tools/shots.mjs http://localhost:8120 teaser shots/new     # every section,
 node tools/shots.mjs http://localhost:8121 launch shots/new
 node tools/keys.mjs                                             # keyboard walkthrough
 node tools/probe-motion.mjs                                     # what is animating on each screen
-grep -rliE "rust|prefetch|predict|github\.com|cargo install|across users|git clone" public \
+grep -rliE "rust|prefetch|predict|cargo install|across users|git clone" public \
   --include='*.html' --include='*.md' --include='*.txt' --include='*.json' --include='*.xml'   # must print nothing in teaser mode
 ```
 
@@ -32,19 +32,21 @@ Headless Chrome is occasionally flaky here (navigation timeouts). If a run fails
 
 - No framework. Markdown in `content/` is the single source. `src/build.mjs` renders each page twice: designed HTML (`src/templates.mjs`) and clean Markdown at the same path plus `.md`. They must never drift, so change copy in `content/`, never in templates.
 - Content syntax: `::: type id=... label="..."` blocks choose a layout; `<!-- teaser -->` / `<!-- launch -->` fence mode-specific text; `{{name}}` inserts config or demo values and an unknown name fails the build.
-- `server.mjs` serves `public/`, answers `Accept: text/markdown` with the `.md` version, and handles `POST /api/waitlist` (local file `data/waitlist.jsonl`, never committed).
-- CSS is four files concatenated in order: `site.css`, `fx.css`, `shell.css`, `calm.css`. Later files override earlier ones, so check `calm.css` before concluding a rule in `site.css` applies.
+- `server.mjs` serves `public/` locally, answers `Accept: text/markdown` with the `.md` version, and handles `POST /api/subscribe` (local file `data/waitlist.jsonl`, never committed).
+- Production is **Cloudflare Pages** at **https://frothlabs.in**: `functions/_middleware.js` (Markdown negotiation) and `functions/api/subscribe.js` (waitlist into the D1 database `baid-waitlist`, table from `migrations/`). Both share code with `server.mjs` (`src/headers.mjs`, `src/waitlist-schema.mjs`), so change behaviour there, not in one copy. The build also writes `_headers`, `_routes.json` and `404.html`, and writes pages as `<slug>.html` so Pages serves `/agents` without a trailing-slash redirect. Setup steps are in the README.
+- CSS is five files concatenated in order: `site.css`, `fx.css`, `shell.css`, `calm.css`, `texture.css`. Later files override earlier ones, so check `calm.css` and `texture.css` before concluding a rule in `site.css` applies.
 - JS is plain ES modules in `src/assets/js/`. `src/mark3d.js` (three.js logo) is bundled by esbuild during the build. Everything is self-hosted: no CDN, no external requests.
-- All motion is decoration. With JavaScript off, reduced motion on, or no WebGL, every section must still read in full.
+- All motion is decoration. With JavaScript off, motion reduced, or no WebGL, every section must still read in full.
+- **Motion plays for everyone by default.** The owner chose to ignore the OS `prefers-reduced-motion` setting (people turn Windows "Animation effects" off for speed, and then missed the site). The "Reduce motion" button in the last row of the footer (and the command menu) is the opt-out; the owner does not want it floating on every screen: `html.reduce-motion` in CSS, `reduce` from `src/assets/js/motion.js` in JS. Do not add `prefers-reduced-motion` queries or `matchMedia` checks back; key new motion off that class or module.
 
 ## Rules that must hold
 
-1. **Honesty.** There are no customers, benchmarks, testimonials or star counts. Invent none. Every number shown is labelled "illustrative" and lives in `content/data/demo.json`.
-2. **Teaser mode leaks nothing.** `"mode": "teaser"` in `site.config.json` is the default. Teaser output, including `llms.txt`, `llms-full.txt`, `agent.json` and every `.md`, must not name product internals, the repo, or install steps. Run the grep above after content changes.
+1. **Honesty.** There are no customers, benchmarks, testimonials or star counts. Invent none. Every number shown lives in `content/data/demo.json`. The owner removed the small "illustrative" / "by design" tags from the stats, so honesty now rests on the sentences that remain: the figure caption, the Stories intro, the FAQ answer on benchmarks and the footer counter. Keep those, and say "example" in any new copy that shows a number.
+2. **Teaser mode leaks nothing.** `"mode": "teaser"` in `site.config.json` is the default. Teaser output, including `llms.txt`, `llms-full.txt`, `agent.json` and every `.md`, must not name product internals or install steps. The repository (https://github.com/froth-labs/BAiD) is public and is linked in both modes. Run the grep above after content changes.
 3. **Agents are first-class readers.** Every interactive moment has a text equivalent. Keep `/llms.txt`, `/llms-full.txt`, `/.well-known/agent.json`, `/agents`, the sitemap and JSON-LD in step with the pages.
 4. **Accessible and fast.** Keyboard reachable, visible focus, AA contrast in both themes, fine on a phone.
-5. **No third-party logos.** Other databases are named in plain text.
-6. **Do not deploy or publish** the site anywhere unless asked in that conversation. Pushing to this repo when asked is fine.
+5. **No third-party logos.** Other databases are named in plain text. The one exception, asked for by the owner: the team cards and the "message us" line use the X, GitHub and LinkedIn marks as link icons (inline SVG, `SOCIAL` in `src/templates.mjs`).
+6. **Do not deploy or publish** the site anywhere unless asked in that conversation. Pushing to this repo when asked is fine, but once Cloudflare Pages is connected, a push to `main` deploys to frothlabs.in.
 
 ## Design decisions already made (do not undo without asking)
 
@@ -56,13 +58,15 @@ Headless Chrome is occasionally flaky here (navigation timeouts). If a run fails
 - **But not everything at once.** An earlier version had too much moving at the same time and was called distracting. Each screen should have one main thing in motion; `tools/probe-motion.mjs` shows what is running.
 - **Layout:** on desktop the hero is headline and waitlist on the left, the figure on the right; phones get one centred stack. Sections have generous spacing. The Human / Agent switch is a bottom dock that appears on scroll.
 - Type is Geist and Geist Mono, self-hosted.
+- **Intro:** on the first page of a visit (once per tab session) a curtain shows the mark while the page loads; its echo layers drop in, a green seam draws, and the two strokes are pulled apart with the halves of the screen to open the page. Markup `introCurtain()` in `src/templates.mjs`, styles at the end of `fx.css`, logic `src/assets/js/intro.js`. Skipped with motion reduced, in the Agent view, with a `#section` URL, and under automation (`navigator.webdriver`), so the tools never see it; add `?intro` to the URL to force it. A click or key skips it; if JS fails, CSS drops it after 4 s.
+- **Background field and glass** (`texture.css`, tiles generated by `src/field.mjs` at build): a static field of small marks ( . - + / # ) behind the page, calmer behind the text column and absent from the hero, with a green-lit copy under the cursor; cards, nav and floating panels are frosted glass over it. The owner asked for this as an experiment; dropping `texture.css` from the list in `src/build.mjs` turns it off.
 
 ## Still placeholder
 
-- `siteUrl` in `site.config.json` is localhost. Set the real origin, then run `npm run og` (needs both servers running).
-- The waitlist writes to a local file. A static host needs a real endpoint in `waitlist.endpoint`.
+- `wrangler.toml` has `REPLACE_WITH_D1_DATABASE_ID` until the owner creates the D1 database (README, "Deploy on Cloudflare Pages"). Until then the deployed waitlist answers 503.
+- After changing `siteUrl` or page titles, run `npm run og` (needs both servers running).
 - Build log entries in `content/log/` link to the X profile, not real posts.
-- `launch.repo`, `launch.docs`, `launch.install` and the `baid mcp` sample command are guesses.
+- `launch.docs` (the repo README), `launch.install` and the `baid mcp` sample command are guesses. `launch.repo` is real.
 - Copy that makes commitments and needs the owner's sign-off: the team section, the roadmap, the pricing page ("Free", "the open-source core stays free"), the company page.
 - There are no accounts and no live chat. `/login` says so, and the chat button opens a contact panel.
 
@@ -70,7 +74,7 @@ Headless Chrome is occasionally flaky here (navigation timeouts). If a run fails
 
 - Always `git commit -s` (DCO sign-off) with the existing Git identity. Check the `Signed-off-by:` trailer before saying a commit is done.
 - Never add Claude, Anthropic or any AI tool as author or co-author, and no `Co-authored-by` trailer for them.
-- Not committed on purpose: `node_modules/`, `public/` and `.preview/` (generated), `shots/`, `data/waitlist.jsonl`, `design/research/` (screenshots of other companies' sites).
+- Not committed on purpose: `node_modules/`, `public/` and `.preview/` (generated), `shots/`, `data/waitlist.jsonl`, `design/research/` (screenshots of other companies' sites), `.wrangler/` (local Cloudflare state).
 - This repo is private. `content/` holds launch-mode copy that names the product internals, so check with the owner before making the repo public ahead of launch.
 
 ## Gotchas

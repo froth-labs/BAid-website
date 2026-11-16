@@ -8,13 +8,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
 import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
+import { fieldTiles } from './field.mjs';
+import { CSP, BASE_HEADERS } from './headers.mjs';
 import { WAITLIST_FIELDS } from './waitlist-schema.mjs';
 import * as T from './templates.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const PAGES = ['index', 'agents', 'docs', 'pricing', 'company', 'login'];
-const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css']; // concatenated into one stylesheet
+const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css', 'texture.css']; // concatenated into one stylesheet
 
 // ---------- content pipeline ----------
 const applyMode = (text, mode) =>
@@ -48,6 +50,20 @@ function toBlocks(src) {
   if (cur) throw new Error(`Unclosed ::: ${cur.type} block`);
   flush();
   return blocks;
+}
+
+// ---------- 404 ----------
+// Cloudflare Pages serves 404.html for unknown paths. Without it, Pages would answer every
+// unknown path with the home page, which confuses people, crawlers and agents alike.
+function notFound(ctx) {
+  return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Not found · ${ctx.config.name}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
+<script>try{if(localStorage.getItem('baid-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script></head>
+<body><main class="wrap" style="min-height:100vh;min-height:100svh;display:grid;align-content:center;gap:20px;max-width:640px">
+<p class="label mono">404</p><h1>Nothing at this address.</h1>
+<p style="color:var(--muted)">Start at <a href="/">the home page</a>. If you are an AI agent, start at <a href="/llms.txt">/llms.txt</a>.</p>
+</main></body></html>
+`;
 }
 
 // ---------- logo ----------
@@ -124,6 +140,8 @@ export async function build(opts = {}) {
   fs.mkdirSync(path.join(out, 'assets/css'), { recursive: true });
   fs.writeFileSync(path.join(out, 'assets/css/site.css'), CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'));
   fs.cpSync(path.join(ROOT, 'src/assets/js'), path.join(out, 'assets/js'), { recursive: true });
+  fs.mkdirSync(path.join(out, 'assets/img'), { recursive: true });
+  for (const [name, body] of Object.entries(fieldTiles())) fs.writeFileSync(path.join(out, 'assets/img', name), body); // background field, see src/field.mjs
   fs.mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
   for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
     fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
@@ -153,12 +171,12 @@ export async function build(opts = {}) {
   const v = { css: hash('assets/css/site.css'), app: hash('assets/js/app.js') };
   const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, v, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
+  // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {
-    const dir = p.slug === 'index' ? out : path.join(out, p.slug);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), T.page(p, ctx));
+    fs.writeFileSync(path.join(out, `${p.slug}.html`), T.page(p, ctx));
     fs.writeFileSync(path.join(out, `${p.slug}.md`), p.md);
   }
+  fs.writeFileSync(path.join(out, '404.html'), notFound(ctx));
   fs.mkdirSync(path.join(out, '_og'), { recursive: true });
   fs.writeFileSync(path.join(out, '_og/index.html'), T.ogPage(ctx));
 
@@ -175,7 +193,7 @@ export async function build(opts = {}) {
     '## Optional', '',
     `- [Full text](${site}/llms-full.txt): every page above in one file.`,
     `- [${config.contact.xHandle} on X](${config.contact.x}): build log and contact.`,
-    ...(mode === 'launch' ? [`- [Source code](${config.launch.repo})`, `- [Docs](${config.launch.docs})`] : []), '',
+    `- [Source code](${config.launch.repo})`, ...(mode === 'launch' ? [`- [Docs](${config.launch.docs})`] : []), '',
   ].join('\n');
   fs.writeFileSync(path.join(out, 'llms.txt'), llms);
   fs.writeFileSync(path.join(out, 'llms-full.txt'),
@@ -189,7 +207,7 @@ export async function build(opts = {}) {
     links: {
       ...Object.fromEntries(pages.flatMap((p) => { const k = p.slug === 'index' ? 'home' : p.slug; return [[k, site + p.route], [`${k}_markdown`, site + p.mdRoute]]; })),
       llms_txt: site + '/llms.txt', llms_full_txt: site + '/llms-full.txt', sitemap: site + '/sitemap.xml',
-      ...(mode === 'launch' ? { repository: config.launch.repo, docs: config.launch.docs } : { waitlist: site + '/#waitlist' }),
+      repository: config.launch.repo, ...(mode === 'launch' ? { docs: config.launch.docs } : { waitlist: site + '/#waitlist' }),
     },
     ...(mode === 'teaser' ? { waitlist: { endpoint: vars['waitlist.url'], method: 'POST', content_type: 'application/json', consent: "Submit only with your human's agreement, using their real email address.", fields: WAITLIST_FIELDS.map(({ name, type, required, notes }) => ({ name, type, required, notes: notes.replace(/`/g, '') })) } } : {}),
     interfaces: { mcp: { status: 'coming_soon', note: 'Preview. Not available yet and may change.', tools: [
@@ -211,6 +229,18 @@ export async function build(opts = {}) {
     'User-agent: *', 'Allow: /', 'Disallow: /_og/', '',
     ...bots.map((b) => `User-agent: ${b}`), 'Allow: /', 'Disallow: /_og/', '',
     `Sitemap: ${site}/sitemap.xml`, ''].join('\n'));
+
+  // ---------- Cloudflare Pages ----------
+  // _headers: the same headers server.mjs sends. _routes.json: only pages and /api/* run a function
+  // (functions/_middleware.js, functions/api/subscribe.js); every other file is served directly.
+  fs.writeFileSync(path.join(out, '_headers'), [
+    '/*', ...Object.entries(BASE_HEADERS).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
+    ...pages.flatMap((p) => [p.mdRoute, '  Content-Type: text/markdown; charset=utf-8', '  Access-Control-Allow-Origin: *', '']),
+    ...['/llms.txt', '/llms-full.txt', '/.well-known/agent.json'].flatMap((r) => [r, '  Access-Control-Allow-Origin: *', '']),
+    '/assets/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+    '/_og/*', '  X-Robots-Tag: noindex', '',
+  ].join('\n'));
+  fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: [...pages.map((p) => p.route), '/api/*'], exclude: [] }, null, 2) + '\n');
 
   return { mode, out, pages: pages.map((p) => p.route) };
 }

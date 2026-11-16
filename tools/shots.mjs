@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './chrome.mjs';
 
 const args = process.argv.slice(2), flags = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const [base = 'http://localhost:8120', label = 'teaser', outDir = 'shots'] = args.filter((a) => !a.startsWith('--'));
@@ -11,7 +12,7 @@ const themes = flags.theme ? [flags.theme] : ['dark', 'light'], vps = flags.vp ?
 const only = flags.only ? flags.only.split(',') : null, want = (k) => !only || only.includes(k);
 fs.mkdirSync(outDir, { recursive: true });
 
-const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars', ...(flags.nowebgl ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])] });
+const browser = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars', ...(flags.nowebgl ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])] });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = [];
 
@@ -22,8 +23,9 @@ for (const vp of vps) for (const theme of themes) {
   page.on('requestfailed', (r) => log.push(`[${vp}/${theme}] failed: ${r.url()}`));
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) log.push(`[${vp}/${theme}] EXTERNAL REQUEST: ${r.url()}`); });
   await page.setViewport(VPS[vp]);
+  // --reduce=1 presses the site's own Reduce motion switch (the OS setting is ignored on purpose); it also emulates the OS setting to prove that
   if (flags.reduce) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await page.evaluateOnNewDocument((t) => { try { localStorage.setItem('baid-theme', t); localStorage.setItem('baid-view', 'human'); } catch {} }, theme);
+  await page.evaluateOnNewDocument((t, r) => { try { localStorage.setItem('baid-theme', t); localStorage.setItem('baid-view', 'human'); if (r) localStorage.setItem('baid-motion', 'reduce'); else localStorage.removeItem('baid-motion'); } catch {} }, theme, !!flags.reduce);
   const name = (s) => path.join(outDir, `${label}-${vp}-${theme}-${s}.png`);
   const demo = (v) => page.evaluate((x) => window.__baidDemo && window.__baidDemo.set(x), v);
 

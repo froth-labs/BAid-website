@@ -40,6 +40,15 @@ export function markSvg(lg, { cls = '', interactive = false, follow = false, vie
   return `<svg class="mark ${cls}" viewBox="${viewBox}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${echo(2)}${echo(1)}<g class="mark-top">${strokes}</g>${extra}</svg>`;
 }
 
+// ---------- intro ----------
+// The opening curtain: the two strokes of the mark, each with its own half of the screen.
+// They are pulled apart and the page opens between them (src/assets/js/intro.js).
+// Shown only when the <head> script adds html.intro, so with JavaScript off it never appears.
+function introCurtain(lg) {
+  const one = (i) => `<svg class="intro-mark intro-mark--${'ab'[i]}" viewBox="258 176 508 672" fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${[2, 1].map((k) => `<g class="mark-e${k} intro-e${k}"><path d="${lg.paths[i]}"/></g>`).join('')}<g class="mark-top"><path d="${lg.paths[i]}"/></g></svg>`;
+  return `<div class="intro-curtain" aria-hidden="true" data-intro><i class="intro-half intro-half--a"></i><i class="intro-half intro-half--b"></i><i class="intro-seam"></i>${one(0)}${one(1)}</div>`;
+}
+
 // ---------- blocks ----------
 function splitBy(tokens, depth) { // -> [{head, body:[]}] split on headings of a given depth
   const out = []; let cur = { head: null, body: [] };
@@ -118,7 +127,7 @@ function renderBlocks(page, ctx) {
           <div class="scene-hud mono"><span class="scene-state" data-s="live"><i class="dot"></i><b data-hud-state>thinking</b></span><span>elapsed <b data-hud-elapsed>0.0</b> ${ctx.demo.unit}</span><span class="c-wait">waiting <b data-hud-wait>0.0</b> ${ctx.demo.unit}</span></div>
           <svg data-scene viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="scene-rail">${list.items.map((it, i) => `<i data-tick><b></b><span class="mono">${String(i + 1).padStart(2, '0')}</span></i>`).join('')}</div>
-          <p class="scene-note mono">scroll to play · illustrative</p>
+          <p class="scene-note mono">scroll to play</p>
         </div>
       </div></div></section>`;
     },
@@ -147,7 +156,7 @@ function renderBlocks(page, ctx) {
         + line(s.total, 'done', 'done', `${fmt(s.wait)} ${u} of it waiting`, `${fmt(s.total)} ${u}`);
       return `<section class="sec sec--trace"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2>${intro ? `<p class="sub">${inline(intro.tokens)}</p>` : ''}</header><div class="sec-body">
         <div class="console spot" data-console>
-          <div class="console-bar mono"><span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="console-name">agent.trace</span><span class="console-tag">illustrative</span>
+          <div class="console-bar mono"><span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="console-name">agent.trace</span>
             <div class="seg seg--sm" role="group" aria-label="Memory is"><button type="button" data-lead-btn="0" aria-pressed="true">behind</button><button type="button" data-lead-btn="1" aria-pressed="false">ahead</button></div></div>
           <ol class="console-lines mono" data-lines aria-hidden="true">${lines}</ol>
           <div class="console-foot mono" aria-hidden="true"><span>elapsed <b data-c="elapsed">${fmt(s.total)}</b> ${u}</span><span class="c-wait">waiting <b data-c="wait">${fmt(s.wait)}</b> ${u}</span><span>lookups <b data-c="lookups">${ctx.vars['demo.lookups']}/${ctx.vars['demo.lookups']}</b></span></div>
@@ -169,8 +178,8 @@ function renderBlocks(page, ctx) {
     stats(b) {
       const { h, rest } = head(b, lex(b.body)), list = rest.find((t) => t.type === 'list');
       const tile = (it) => { const inl = it.tokens[0].tokens, st = inl.find((x) => x.type === 'strong'), after = inl.slice(inl.indexOf(st) + 1);
-        const m = st.text.match(/^([\d.]+)\s*(.*)$/), dec = (m[1].split('.')[1] || '').length, illus = after.some((x) => x.type === 'em');
-        return `<li class="stat spot"><p class="stat-n mono"><span data-count data-to="${m[1]}" data-dec="${dec}">${m[1]}</span>${m[2] ? `<small>${esc(m[2])}</small>` : ''}</p><p class="stat-l">${inline(after.filter((x) => x.type !== 'em'))}</p>${illus ? '<p class="stat-tag mono">illustrative</p>' : '<p class="stat-tag mono stat-tag--fact">by design</p>'}</li>`; };
+        const m = st.text.match(/^([\d.]+)\s*(.*)$/), dec = (m[1].split('.')[1] || '').length;
+        return `<li class="stat spot"><p class="stat-n mono"><span data-count data-to="${m[1]}" data-dec="${dec}">${m[1]}</span>${m[2] ? `<small>${esc(m[2])}</small>` : ''}</p><p class="stat-l">${inline(after.filter((x) => x.type !== 'em'))}</p></li>`; };
       return `<section class="sec sec--stats"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap"><header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2></header><ul class="stats">${list.items.map(tile).join('')}</ul></div></section>`;
     },
     stories(b) {
@@ -204,10 +213,17 @@ function renderBlocks(page, ctx) {
       return section(b, 'sec--road', `${body(pre)}${road}${acts ? buttons(acts) : ''}`, h);
     },
     team(b) {
-      const { h, rest } = head(b, lex(b.body)), list = rest.find((t) => t.type === 'list'), others = rest.filter((t) => t !== list);
-      const card = (it) => { const inl = it.tokens[0].tokens, st = inl.find((x) => x.type === 'strong'), name = st.text.replace(/[.?!]+$/, ''), link = inl.find((x) => x.type === 'link'), text = inl.filter((x) => x !== st && x !== link);
-        return `<li class="member spot"><span class="avatar" aria-hidden="true">${esc(name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || '?')}</span><div><h3>${esc(st.text.replace(/\.$/, ''))}</h3><p>${inline(text).trim()}</p>${link ? `<a class="member-link mono" href="${esc(link.href)}" rel="noopener">${inline(link.tokens)}<span aria-hidden="true"> ↗</span></a>` : ''}</div></li>`; };
-      return section(b, 'sec--team', `${body(others)}<ul class="team">${list.items.map(card).join('')}</ul>`, h);
+      // - **Name.** Role. [X](…) [GitHub](…) [LinkedIn](…)   links named X, GitHub or LinkedIn become icon buttons;
+      // a paragraph after the list becomes the "message us" line under the cards.
+      const { h, rest } = head(b, lex(b.body)), at = rest.findIndex((t) => t.type === 'list'), list = rest[at], before = rest.slice(0, at), after = rest.slice(at + 1);
+      const card = (it) => { const inl = it.tokens[0].tokens, st = inl.find((x) => x.type === 'strong'), name = st.text.replace(/[.?!]+$/, '');
+        const links = inl.filter((x) => x.type === 'link'), social = links.filter((l) => SOCIAL[l.text.toLowerCase()]), other = links.filter((l) => !social.includes(l));
+        const text = inl.filter((x) => x !== st && !links.includes(x));
+        return `<li class="member spot"><span class="avatar" aria-hidden="true">${esc(name.replace(/[^A-Za-z]/g, '').slice(0, 2) || '?')}</span><div><h3>${esc(name)}</h3><p>${inline(text).trim()}</p>`
+          + (social.length ? `<ul class="member-social">${social.map((l) => `<li><a href="${esc(l.href)}" rel="noopener" aria-label="${esc(name)} on ${esc(l.text)}" title="${esc(name)} on ${esc(l.text)}">${SOCIAL[l.text.toLowerCase()]}</a></li>`).join('')}</ul>` : '')
+          + other.map((l) => `<a class="member-link mono" href="${esc(l.href)}" rel="noopener">${inline(l.tokens)}<span aria-hidden="true"> ↗</span></a>`).join('') + '</div></li>'; };
+      const cta = after.map((p) => { const l = p.tokens && p.tokens.find((x) => x.type === 'link'); return l ? `<p class="team-cta"><a href="${esc(l.href)}" rel="noopener">${SOCIAL.x}<span>${inline(l.tokens)}</span><span aria-hidden="true">↗</span></a></p>` : html([p]); }).join('');
+      return section(b, 'sec--team', `${body(before)}<ul class="team">${list.items.map(card).join('')}</ul>${cta}`, h);
     },
     doc(b) { return `<div class="wrap doc-grid"><article class="doc">${html(lex(b.body))}</article>
       <aside class="doc-aside" aria-label="This page for agents"><h2>Reading as an agent?</h2><p>Take this page as plain Markdown.</p><a href="${page.mdRoute}">${page.mdRoute}</a><a href="/llms.txt">/llms.txt</a><a href="/.well-known/agent.json">/.well-known/agent.json</a><button type="button" class="btn btn--sm" data-copy-md>Copy for your agent</button></aside></div>`; },
@@ -263,6 +279,11 @@ function renderBlocks(page, ctx) {
 }
 
 // ---------- page shell ----------
+const SOCIAL = {
+  x: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zM17.61 20.644h2.039L6.486 3.24H4.298z"/></svg>',
+  github: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
+  linkedin: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>',
+};
 const ICON_STAR = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.2.75-3.75 3.65.9 5.15L10 14.4l-4.65 2.45.9-5.15L2.5 8.05l5.2-.75z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 const ICON_THEME = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg>';
 
@@ -273,7 +294,7 @@ export function page(p, ctx) {
   const url = site + p.route, title = p.meta.title, desc = p.meta.description;
   const launch = mode === 'launch';
   const ld = [
-    { '@context': 'https://schema.org', '@type': 'Organization', '@id': site + '/#org', name: config.name, url: site + '/', logo: site + '/assets/brand/baid-icon-ink.svg', sameAs: [config.contact.x, ...(launch ? [config.launch.repo] : [])] },
+    { '@context': 'https://schema.org', '@type': 'Organization', '@id': site + '/#org', name: config.name, url: site + '/', logo: site + '/assets/brand/baid-icon-ink.svg', sameAs: [config.contact.x, config.launch.repo] },
     { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: config.name, description: config.summary[mode], applicationCategory: 'DeveloperApplication', url: site + '/', creativeWorkStatus: config.status[mode], publisher: { '@id': site + '/#org' }, ...(launch ? { codeRepository: config.launch.repo, softwareHelp: config.launch.docs } : {}) },
     ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.trim() } })) }] : []),
   ];
@@ -313,11 +334,13 @@ ${hasOg ? `<meta property="og:image" content="${site}/og/${p.slug}.png">
 <meta name="twitter:image" content="${site}/og/${p.slug}.png">` : ''}
 <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
-<script>(function(){var d=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}};d.dataset.theme=g('baid-theme')==='light'?'light':'dark';if(g('baid-view')==='agent')d.dataset.view='agent';d.classList.add('js')})()</script>
+<script>(function(){var d=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}};d.dataset.theme=g('baid-theme')==='light'?'light':'dark';if(g('baid-view')==='agent')d.dataset.view='agent';if(g('baid-motion')==='reduce')d.classList.add('reduce-motion');d.classList.add('js');var s=function(){try{return sessionStorage.getItem('baid-intro')}catch(e){}},f=/[?&]intro\\b/.test(location.search);if(!d.classList.contains('reduce-motion')&&d.dataset.view!=='agent'&&(f||(!s()&&!location.hash&&!navigator.webdriver)))d.classList.add('intro')})()</script>
 ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 </head>
 <body>
+${introCurtain(lg)}
 <a class="skip" href="#main">Skip to content</a>
+<div class="field" aria-hidden="true"><i class="field-base"></i><div class="field-lit"><i></i></div></div>
 <header class="nav"><div class="wrap nav-in">
   <a class="brand" href="/" aria-label="${esc(config.name)} home">${markSvg(lg)}<span>${esc(config.name)}</span></a>
   <nav class="nav-links" aria-label="Primary">
@@ -331,7 +354,7 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
     <a href="/company"${p.slug === 'company' ? ' aria-current="page"' : ''}>Company</a>
   </nav>
   <div class="nav-tools">
-    <a class="gh" href="${launch ? esc(config.launch.repo) : '/#open'}"${launch ? ' rel="noopener"' : ''} aria-label="${launch ? 'Star BAiD on GitHub' : 'BAiD on GitHub: public at launch'}">${ICON_STAR}<span>${launch ? 'Star' : 'GitHub'}</span><span class="gh-tag mono">${launch ? 'GitHub' : 'soon'}</span></a>
+    <a class="gh" href="${esc(config.launch.repo)}" rel="noopener" aria-label="Star BAiD on GitHub">${ICON_STAR}<span>Star</span><span class="gh-tag mono">GitHub</span></a>
     <button type="button" class="tool" data-theme-toggle aria-label="Switch colour theme" title="Switch colour theme">${ICON_THEME}</button>
     <a class="nav-login" href="/login"${p.slug === 'login' ? ' aria-current="page"' : ''}>Log in</a>
     ${launch ? `<a class="btn btn--sm" href="/#install">Get started</a>` : `<a class="btn btn--sm" href="/#waitlist">Sign up</a>`}
@@ -339,7 +362,7 @@ ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('
   </div>
 </div></header>
 <div class="sheet" id="sheet" hidden><nav class="wrap" aria-label="All pages">
-  ${[['/#approach', 'Architecture'], ['/docs', 'Docs'], ['/pricing', 'Pricing'], ['/agents', 'For agents'], ['/#stories', 'Stories'], ['/company#log', 'Build log'], ['/#faq', 'Questions'], ['/company', 'Company'], [launch ? config.launch.repo : '/#open', launch ? 'Star on GitHub' : 'GitHub (soon)'], ['/login', 'Log in']].map(([h, t], i) => `<a href="${esc(h)}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('')}
+  ${[['/#approach', 'Architecture'], ['/docs', 'Docs'], ['/pricing', 'Pricing'], ['/agents', 'For agents'], ['/#stories', 'Stories'], ['/company#log', 'Build log'], ['/#faq', 'Questions'], ['/company', 'Company'], [config.launch.repo, 'Star on GitHub'], ['/login', 'Log in']].map(([h, t], i) => `<a href="${esc(h)}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('')}
   ${launch ? `<a class="btn" href="/#install">Get started</a>` : `<a class="btn" href="/#waitlist">Sign up</a>`}
 </nav></div>
 
@@ -364,13 +387,13 @@ ${html}
   <div class="foot-grid">
     <div class="foot-brand">
       <a class="brand" href="/" aria-label="${esc(config.name)} home">${markSvg(lg)}<span>${esc(config.name)}</span></a>
-      <p><span class="dot" aria-hidden="true"></span>${esc(config.status[mode])}</p>
+      <p><a class="foot-gh" href="${esc(config.launch.repo)}" rel="noopener">${ICON_STAR}<span>${esc(config.launch.repo.replace(/^https:\/\/github\.com\//, ''))} on GitHub</span></a></p>
     </div>
     <nav aria-label="Product"><h2 class="mono">Product</h2><a href="/#approach">Architecture</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/#stories">Stories</a><a href="/#fit">Fit</a></nav>
     <nav aria-label="Resources"><h2 class="mono">Resources</h2><a href="/agents">For agents</a><a href="/company#log">Build log</a><a href="/#faq">Questions</a><a href="/llms.txt">llms.txt</a><a href="/.well-known/agent.json">agent.json</a><a href="${p.mdRoute}">This page as Markdown</a></nav>
-    <nav aria-label="Company"><h2 class="mono">Company</h2><a href="/company">About</a><a href="/#team">Team</a><a href="/#open">Open source</a><a href="${esc(config.contact.x)}" rel="noopener">${esc(config.contact.xHandle)} on X</a>${launch ? `<a href="${esc(config.launch.repo)}" rel="noopener">GitHub</a>` : ''}${config.contact.email ? `<a href="mailto:${esc(config.contact.email)}">${esc(config.contact.email)}</a>` : ''}<a href="/login">Log in</a></nav>
+    <nav aria-label="Company"><h2 class="mono">Company</h2><a href="/company">About</a><a href="/#team">Team</a><a href="/#open">Open source</a><a href="${esc(config.contact.x)}" rel="noopener">${esc(config.contact.xHandle)} on X</a><a href="${esc(config.launch.repo)}" rel="noopener">GitHub</a>${config.contact.email ? `<a href="mailto:${esc(config.contact.email)}">${esc(config.contact.email)}</a>` : ''}<a href="/login">Log in</a></nav>
   </div>
-  <div class="foot-base mono"><span>© ${ctx.today.slice(0, 4)} ${esc(config.name)}</span><span>Built for people and for agents</span><button type="button" data-palette-open><span data-mod>Ctrl</span> K</button></div>
+  <div class="foot-base mono"><span>© ${ctx.today.slice(0, 4)} ${esc(config.name)}</span><span>Built for people and for agents</span><span class="foot-tools"><button type="button" class="foot-motion" data-motion-toggle aria-pressed="false">Reduce motion</button><button type="button" data-palette-open><span data-mod>Ctrl</span> K</button></span></div>
 </div></div><div class="foot-rule" aria-hidden="true"></div></footer>
 
 <div class="dock" data-dock><div class="seg" role="group" aria-label="Read this page as">
@@ -400,7 +423,7 @@ ${html}
 
 // Page that tools/og.mjs screenshots at 1200 x 630. The mark is a canvas render of the 3D logo.
 export function ogPage(ctx) {
-  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? ctx.config.status[ctx.mode] : p.meta.og || p.meta.nav }]));
+  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'Agents should never wait on their own memory.' : p.meta.og || p.meta.nav }]));
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>OG</title>
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
 <style>html,body{margin:0;width:1200px;height:630px;overflow:hidden}body{display:grid;grid-template-columns:1fr 470px;align-items:center}

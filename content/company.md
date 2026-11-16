@@ -34,8 +34,10 @@ An agent that stops to wait has a person, or another system, waiting behind it. 
 
 A small team that would rather show a trace than a slide.
 
-- **Soumadip.** Building BAiD. [{{x.handle}}]({{x.url}})
-- **You?** If cutting the wait out of agents sounds like your kind of problem, say hello. [Say hello on X]({{x.url}})
+- **Soumadip.** Building BAiD. [X](https://x.com/SoumCloud) [GitHub](https://github.com/SoumaCloud) [LinkedIn](https://www.linkedin.com/in/soumadip-patra-537632323/)
+- **Sanmay.** Building BAiD. [X](https://x.com/sanmayanand_) [GitHub](https://github.com/SanmayAnand) [LinkedIn](https://www.linkedin.com/in/sanmay-anand-8b687b31b/)
+
+[Message us at {{x.handle}}]({{x.url}})
 :::
 
 ::: log id=log label="Build log"

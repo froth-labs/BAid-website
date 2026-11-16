@@ -3,7 +3,7 @@
 import { schedule, fmt } from './schedule.js';
 import { countUp } from './fx.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './motion.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -55,6 +55,7 @@ export function initConsole(box, demo) {
   document.addEventListener('baid:lead', (e) => { if (e.detail.user) setLead(e.detail.value > 0.5 ? 1 : 0, true); });
   whenVisible(box, () => { seen = true; last = 0; run(); }, () => { seen = false; });
   document.addEventListener('visibilitychange', run);
+  reduce.addEventListener('change', () => { if (reduce.matches) still(); else { restart(); last = 0; run(); } });
   if (reduce.matches) still(); else restart();
 }
 
@@ -169,16 +170,18 @@ export function initScrolly(root, demo) {
     chapters.forEach((c, k) => c.classList.toggle('is-on', k === idx)); ticks.forEach((c, k) => { c.style.setProperty('--f', clamp(ch - k).toFixed(3)); });
   }
 
-  if (reduce.matches) { root.classList.add('is-still'); frame(0.7499); return; }
-  root.classList.add('is-live');
   let p = 0, target = 0, raf = 0, seen = false;
   const measure = () => { const r = root.getBoundingClientRect(), sticky = root.querySelector('.scrolly-sticky').offsetHeight, top = parseFloat(getComputedStyle(root.querySelector('.scrolly-sticky')).top) || 0; target = clamp((top - r.top) / Math.max(1, r.height - sticky)); };
-  const loop = () => { raf = 0; p += (target - p) * 0.16; if (Math.abs(target - p) < 0.0004) p = target; frame(p); if (seen && p !== target) raf = requestAnimationFrame(loop); };
+  const loop = () => { raf = 0; if (reduce.matches) return; p += (target - p) * 0.16; if (Math.abs(target - p) < 0.0004) p = target; frame(p); if (seen && p !== target) raf = requestAnimationFrame(loop); };
   const kick = () => { measure(); if (!raf) raf = requestAnimationFrame(loop); };
-  addEventListener('scroll', () => seen && kick(), { passive: true }); addEventListener('resize', kick);
-  whenVisible(root, () => { seen = true; kick(); }, () => { seen = false; });
+  addEventListener('scroll', () => seen && !reduce.matches && kick(), { passive: true }); addEventListener('resize', () => !reduce.matches && kick());
+  whenVisible(root, () => { seen = true; if (!reduce.matches) kick(); }, () => { seen = false; });
   ticks.forEach((tk, k) => tk.addEventListener('click', () => { const r = root.getBoundingClientRect(), sticky = root.querySelector('.scrolly-sticky').offsetHeight; scrollTo({ top: scrollY + r.top - (parseFloat(getComputedStyle(root.querySelector('.scrolly-sticky')).top) || 0) + ((k + 0.55) / 4) * (r.height - sticky), behavior: 'smooth' }); }));
-  frame(0);
+  const mode = () => {
+    root.classList.toggle('is-still', reduce.matches); root.classList.toggle('is-live', !reduce.matches);
+    if (reduce.matches) frame(0.7499); else { p = 0; frame(0); if (seen) kick(); }
+  };
+  reduce.addEventListener('change', mode); mode();
 }
 
 // ---------- "while you were reading" ----------

@@ -1,7 +1,8 @@
 // Film strip of the page arriving, then the pointer moving across the hero, then the dock after a scroll.
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './chrome.mjs';
 const base = process.argv[2] || 'http://localhost:8120';
-const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900 });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

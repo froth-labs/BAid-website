@@ -3,10 +3,11 @@
 //   node tools/og.mjs      (needs both servers: teaser on 8120, launch preview on 8121)
 import fs from 'node:fs';
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './chrome.mjs';
 
 const targets = { teaser: process.env.TEASER_URL || 'http://localhost:8120', launch: process.env.LAUNCH_URL || 'http://localhost:8121' };
 fs.mkdirSync('src/assets/og', { recursive: true });
-const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const [mode, base] of Object.entries(targets)) {
   for (const slug of ['index', 'agents', 'docs', 'pricing', 'company', 'login']) {
     const page = await browser.newPage();

@@ -1,6 +1,7 @@
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './chrome.mjs';
 const sites = process.argv.slice(2);
-const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars'] });
+const browser = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars'] });
 await Promise.all(sites.map(async (s) => {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });

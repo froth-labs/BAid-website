@@ -5,3 +5,4 @@ shots/
 data/waitlist.jsonl
 design/research/
 .DS_Store
+.wrangler/

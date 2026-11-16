@@ -1,4 +1,7 @@
-// Theme, Human/Agent view, copy buttons, waitlist form, command menu. The figure loads separately.
+// Theme, Human/Agent view, motion switch, copy buttons, waitlist form, command menu. The figure loads separately.
+import { reduce, setReduce } from './motion.js';
+import { playIntro } from './intro.js';
+const introOpen = playIntro();
 const root = document.documentElement;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -90,6 +93,7 @@ async function openPalette() {
     { label: agent ? 'Read as a human' : 'Read as an agent (Markdown)', hint: 'view', run: () => setView(agent ? 'human' : 'agent') },
     { label: 'Copy this page for your agent', hint: site.md, run: () => copy(pageMd) },
     { label: root.dataset.theme === 'light' ? 'Switch to ink theme' : 'Switch to cream theme', hint: 'theme', run: toggleTheme },
+    { label: reduce.matches ? 'Turn animation back on' : 'Reduce motion', hint: 'motion', run: toggleMotion },
   ]);
 }
 $$('[data-palette-open]').forEach((b) => b.addEventListener('click', openPalette));
@@ -120,8 +124,14 @@ if (sheetBtn && sheet) popover(sheetBtn, sheet, { onOpen: () => { const a = $('a
 const chatBtn = $('[data-chat-toggle]'), chatPanel = $('#chat-panel');
 if (chatBtn && chatPanel) { const set = popover(chatBtn, chatPanel); $$('[data-chat-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); set(true); chatBtn.focus(); })); }
 
+// ---- motion switch: animation plays for everyone unless this is pressed (see motion.js) ----
+const motionBtns = $$('[data-motion-toggle]');
+const syncMotion = () => motionBtns.forEach((b) => b.setAttribute('aria-pressed', String(reduce.matches)));
+const toggleMotion = () => { setReduce(!reduce.matches); syncMotion(); };
+motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion();
+
 // ---- motion and the live pieces (decoration: the page is complete without them) ----
-import('./fx.js').then(({ initFx }) => initFx()).catch((e) => console.warn('motion layer unavailable', e));
+import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
 import('./live.js').then((L) => {
   const run = (sel, fn) => { const el = $(sel); if (el) try { fn(el); } catch (e) { console.warn(sel, e); } };
   run('[data-scrolly]', (el) => L.initScrolly(el, site.demo));

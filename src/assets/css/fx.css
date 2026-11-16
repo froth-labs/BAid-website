@@ -193,9 +193,18 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .member { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); padding: 20px; color: var(--muted); font-size: 15.5px; line-height: 1.45; }
 .avatar { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--fg); color: var(--bg); font-size: 24px; font-weight: 620; letter-spacing: -.04em; box-shadow: 0 5px 0 var(--echo-1), 0 10px 0 var(--echo-2); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
 .member:hover .avatar { transform: translateY(-5px); box-shadow: 0 10px 0 var(--echo-1), 0 20px 0 var(--echo-2); }
-.member:last-child .avatar { background: none; color: var(--fg); border: 1px dashed var(--muted); box-shadow: none; }
 .member h3 { color: var(--fg); font-size: 1.2rem; font-weight: 550; letter-spacing: -.02em; margin-bottom: 4px; }
 .member-link { display: inline-block; margin-top: 12px; font-size: 12.5px; color: var(--fg); }
+.avatar { font-size: 21px; }
+.member-social { display: flex; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.member-social a { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line-2); border-radius: 50%; color: var(--muted); transition: color .2s, border-color .2s, background .2s; }
+.member-social a:hover { color: var(--fg); border-color: var(--fg); background: var(--surface-2); }
+.member-social a:focus-visible { border-radius: 50%; }
+.team-cta { margin-top: 22px; }
+.team-cta a { display: inline-flex; align-items: center; gap: 10px; font: 500 14px var(--mono); color: var(--fg); text-decoration: none; padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 999px; transition: border-color .2s, background .2s; }
+.team-cta a:hover { border-color: var(--fg); background: var(--surface-2); }
+.team-cta a:focus-visible { border-radius: 999px; }
+.team-cta a > span:last-child { color: var(--muted); }
 
 /* ---------- faq accordion ---------- */
 .faq { border-bottom: 1px solid var(--line); }
@@ -262,12 +271,11 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
   .qa-body { padding-right: 0; }
   .codetabs .code-tag { display: none; } .ctabs button { padding: 0 9px; white-space: nowrap; font-size: 12px; } .codetabs pre { font-size: 12.5px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx [data-reveal] { opacity: 1; transform: none; }
-  .ticker-track { animation: none; } .caret { opacity: 1; }
-  .sec--row .steps li::before { transform: scaleX(1); }
-  .fx .road li::before { transform: none; }
-}
+/* "Reduce motion" in the dock (html.reduce-motion, see motion.js). The OS setting is not used: motion plays by default. */
+.reduce-motion.fx [data-reveal] { opacity: 1; transform: none; }
+.reduce-motion .ticker-track { animation: none; } .reduce-motion .caret { opacity: 1; }
+.reduce-motion .sec--row .steps li::before { transform: scaleX(1); }
+.reduce-motion.fx .road li::before { transform: none; }
 
 /* ---------- words that arrive ---------- */
 .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .08em .02em .16em; margin: -.08em -.02em -.16em; }
@@ -318,9 +326,43 @@ html:not(.js) .dock { display: none; }
 .fx .hero-bg { transform: translateY(calc(var(--sy, 0) * .12px)); }
 .fx .hero::before { transform: translateY(calc(var(--sy, 0) * .2px)); }
 
-@media (prefers-reduced-motion: reduce) {
-  .wi { transform: none; } .fx [data-reveal] { opacity: 1; transform: none; filter: none; }
-  .sec::before, .ticker::before, .scrolly::before { transform: scaleX(1); }
-  .nav-in > * { animation: none; } .aura, .cursor { display: none; }
-  .js:not(.fx) .hero-copy, .js:not(.fx) .fig-wrap, .js:not(.fx) .pagehead .wrap { opacity: 1; animation: none; }
-}
+/* "Reduce motion" in the dock */
+.reduce-motion .wi { transform: none; } .reduce-motion.fx [data-reveal] { opacity: 1; transform: none; filter: none; }
+.reduce-motion .sec::before, .reduce-motion .ticker::before, .reduce-motion .scrolly::before { transform: scaleX(1); }
+.reduce-motion .nav-in > * { animation: none; } .reduce-motion .aura, .reduce-motion .cursor { display: none; }
+.reduce-motion.fx .hero-bg, .reduce-motion.fx .hero::before { transform: none; }
+.reduce-motion.js:not(.fx) .hero-copy, .reduce-motion.js:not(.fx) .fig-wrap, .reduce-motion.js:not(.fx) .pagehead .wrap { opacity: 1; animation: none; }
+
+/* ---------- intro: the mark is pulled apart and the page opens between its strokes ----------
+   Markup: introCurtain() in templates.mjs. Timing: html.intro (head script) shows the curtain
+   while the page loads; html.intro-go (intro.js) plays it. If the script never runs, the
+   curtain lets go by itself after 4 s. */
+.intro-curtain { display: none; }
+.intro .intro-curtain { display: block; position: fixed; inset: 0; z-index: 200; --w: clamp(104px, 12vw, 168px); animation: intro-bail .4s ease 4s forwards; }
+.intro-half { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--bg); }
+.intro-half--a { top: 0; background: linear-gradient(180deg, var(--bg) 45%, color-mix(in srgb, var(--bg) 93%, var(--accent))); }
+.intro-half--b { bottom: 0; background: linear-gradient(0deg, var(--bg) 45%, color-mix(in srgb, var(--bg) 93%, var(--accent))); }
+/* when the halves part, the seam splits into two lines that ride on their edges */
+.intro-half::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent) 28%, var(--accent) 72%, transparent); opacity: 0; }
+.intro-half--a::after { bottom: 1%; } .intro-half--b::after { top: 1%; }
+.intro-go .intro-half::after { animation: intro-edge 1.8s linear both; }
+@keyframes intro-edge { 0%, 44% { opacity: 0; } 44.5% { opacity: 1; } 100% { opacity: .35; } }
+.intro-seam { position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; background: linear-gradient(90deg, transparent, var(--accent) 28%, var(--accent) 72%, transparent); transform: scaleX(0); opacity: 0; }
+.intro-mark { position: absolute; left: calc(50% - var(--w) / 2); top: calc(50% - var(--w) * .5898); width: var(--w); height: calc(var(--w) * 1.3228); overflow: visible; }
+.intro-go .intro-curtain { animation: none; }
+.intro-go .intro-e1 { animation: intro-e1 .6s cubic-bezier(.2, .8, .2, 1) .05s both; }
+.intro-go .intro-e2 { animation: intro-e2 .6s cubic-bezier(.2, .8, .2, 1) .14s both; }
+.intro-go .intro-seam { animation: intro-seam .5s var(--ease) .3s both, intro-out .01s linear .8s forwards; }
+.intro-go .intro-mark--a { animation: intro-up 1s .72s both; } .intro-go .intro-half--a { animation: intro-up 1s .8s both; }
+.intro-go .intro-mark--b { animation: intro-down 1s .72s both; } .intro-go .intro-half--b { animation: intro-down 1s .8s both; }
+.intro-skip .intro-curtain { opacity: 0; transition: opacity .25s; pointer-events: none; }
+@keyframes intro-e1 { from { transform: translateY(0); } to { transform: translateY(36px); } }
+@keyframes intro-e2 { from { transform: translateY(0); } to { transform: translateY(72px); } }
+@keyframes intro-seam { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes intro-out { to { opacity: 0; } }
+/* a small squeeze toward each other first, then the pull */
+@keyframes intro-up { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.45, 0, .55, 1); } 16% { transform: translateY(8px); animation-timing-function: cubic-bezier(.7, 0, .12, 1); } 100% { transform: translateY(-64vh); } }
+@keyframes intro-down { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.45, 0, .55, 1); } 16% { transform: translateY(-8px); animation-timing-function: cubic-bezier(.7, 0, .12, 1); } 100% { transform: translateY(64vh); } }
+@keyframes intro-bail { to { opacity: 0; visibility: hidden; } }
+:root[data-theme="light"] .intro-half--a { background: linear-gradient(180deg, var(--bg) 50%, color-mix(in srgb, var(--bg) 97%, var(--accent))); }
+:root[data-theme="light"] .intro-half--b { background: linear-gradient(0deg, var(--bg) 50%, color-mix(in srgb, var(--bg) 97%, var(--accent))); }

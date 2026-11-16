@@ -1,6 +1,7 @@
 // YC company sites: how does the hero arrive, and what follows the mouse?
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader'] });
+import { chromePath } from './chrome.mjs';
+const b = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader'] });
 await Promise.all(process.argv.slice(2).map(async (s) => {
   const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900 });
   const name = s.replace(/[\/.]/g, '_');

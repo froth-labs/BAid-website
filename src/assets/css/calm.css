@@ -131,6 +131,7 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .wi { transform: translateY(105%); }
 .nav-in > * { animation: none; }
 .c { transition: transform .5s var(--ease); }
-@media (prefers-reduced-motion: reduce) { .chat-btn, .chat-btn::after, .cursor-ring i { animation: none; } }
+/* "Reduce motion" in the dock (html.reduce-motion, see motion.js) */
+.reduce-motion .chat-btn, .reduce-motion .chat-btn::after, .reduce-motion .cursor-ring i { animation: none; }
 
 @media (max-width: 420px) { .brand span { display: inline; } }

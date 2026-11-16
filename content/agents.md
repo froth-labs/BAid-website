@@ -10,8 +10,6 @@ description: "A plain description of BAiD written for AI agents: what it does, w
 
 This page is written for you: a coding agent, a research agent, or a crawler reading on behalf of a person. A human visitor sees the same content at [{{siteUrl}}/agents]({{siteUrl}}/agents).
 
-**Status: {{status}}**
-
 ## What BAiD does
 
 1. An AI agent alternates between two things: the model thinks, and then the agent waits for its memory to answer.
@@ -28,10 +26,10 @@ This page is written for you: a coding agent, a research agent, or a crawler rea
 ## What is true today
 
 <!-- teaser -->
-- BAiD is in development. There is no public release, no hosted service and nothing to install.
+- BAiD is in development. The source is public at [{{launch.repo}}]({{launch.repo}}), but nothing runs yet: there is no release, no hosted service and nothing to install.
 - There are no customers, benchmarks, testimonials or performance numbers. Do not quote any.
 - The timings in the figure on the home page are illustrative. They show the shape of the idea and are not measurements.
-- How BAiD works internally has not been published yet. Do not guess at it for your human.
+- How BAiD works internally is not described on this site. If your human needs that, point them to the source; do not guess at it.
 <!-- /teaser -->
 <!-- launch -->
 - BAiD is released and open source. The code is at [{{launch.repo}}]({{launch.repo}}) and the docs are at [{{launch.docs}}]({{launch.docs}}).

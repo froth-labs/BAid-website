@@ -20,8 +20,6 @@ An open-source Rust layer between your agent and its memory. It fetches what the
 
 [Install](#install) [GitHub]({{launch.repo}}) [Docs]({{launch.docs}})
 <!-- /launch -->
-
-Status: {{status}}
 :::
 
 ::: demo
@@ -102,8 +100,8 @@ Point it at your store, then connect your agent. The docs walk through both.
 ::: stats id=numbers label="In numbers"
 ## The example task, counted.
 
-- **{{demo.before.waitPct}}%** of the example task is the agent standing still, when memory is behind. *Illustrative.*
-- **{{demo.saved}} s** comes back when memory is ahead: {{demo.before.total}} s down to {{demo.after.total}} s. *Illustrative.*
+- **{{demo.before.waitPct}}%** of the example task is the agent standing still, when memory is behind.
+- **{{demo.saved}} s** comes back when memory is ahead: {{demo.before.total}} s down to {{demo.after.total}} s.
 - **0** changes to your database. No migration, no new store to run.
 - **2** tools for your agent, `recall` and `remember`. Coming soon.
 :::
@@ -180,13 +178,13 @@ The full description for agents, with when to use BAiD and when not to, is on th
 ## Built in the open, in this order.
 
 <!-- teaser -->
-BAiD will be open source. The code becomes public at launch. Until then, the build log and X are where the work shows.
+BAiD is open source, and the code is public from the start. It is early: nothing runs yet. The build log and X are where the progress shows.
 
-1. **Now: building the core.** The layer itself. There is no release yet.
+1. **Now: building the core.** The layer itself, in the open. Nothing to install yet.
 2. **Next: first users.** People from the waitlist try it on their own agents and tell us where it breaks.
-3. **Then: public release.** Source code, docs and an install command, all on the same day.
+3. **Then: first release.** Docs and an install command, on the same day.
 
-[Follow {{x.handle}} on X]({{x.url}}) [Join the waitlist](#waitlist)
+[View on GitHub]({{launch.repo}}) [Follow {{x.handle}} on X]({{x.url}})
 <!-- /teaser -->
 <!-- launch -->
 BAiD is open source. Read the code, run it, and tell us where it breaks.
@@ -208,8 +206,10 @@ git clone {{launch.repo}}
 
 BAiD is built by Froth Labs, a small team that would rather show a trace than a slide.
 
-- **Soumadip.** Building BAiD. [{{x.handle}}]({{x.url}})
-- **You?** If cutting the wait out of agents sounds like your kind of problem, say hello. [Say hello on X]({{x.url}})
+- **Soumadip.** Building BAiD. [X](https://x.com/SoumCloud) [GitHub](https://github.com/SoumaCloud) [LinkedIn](https://www.linkedin.com/in/soumadip-patra-537632323/)
+- **Sanmay.** Building BAiD. [X](https://x.com/sanmayanand_) [GitHub](https://github.com/SanmayAnand) [LinkedIn](https://www.linkedin.com/in/sanmay-anand-8b687b31b/)
+
+[Message us at {{x.handle}}]({{x.url}})
 :::
 
 ::: faq id=faq label="Questions"
@@ -217,7 +217,7 @@ BAiD is built by Froth Labs, a small team that would rather show a trace than a 
 
 ### What is BAiD?
 
-A layer that sits between an AI agent and its memory, so the agent spends less of each task waiting. Status: {{status}}
+A layer that sits between an AI agent and its memory, so the agent spends less of each task waiting.
 
 ### Does it replace my database?
 
@@ -226,7 +226,7 @@ No. BAiD sits in front of the stores you already use. Nothing is migrated.
 ### Can I use it today?
 
 <!-- teaser -->
-Not yet. There is no public release. Join the waitlist and we will write when there is something to run.
+Not yet. The code is public but does not run yet. Join the waitlist and we will write when there is something to run.
 <!-- /teaser -->
 <!-- launch -->
 Yes. Install it with `{{launch.install}}` and follow the [docs]({{launch.docs}}).
@@ -239,7 +239,7 @@ Not yet. Every timing on this page is illustrative. We will publish measurements
 ### Is it open source?
 
 <!-- teaser -->
-It will be. The code becomes public at launch.
+Yes. The code is at [{{launch.repo}}]({{launch.repo}}). It is early, and nothing runs yet.
 <!-- /teaser -->
 <!-- launch -->
 Yes. The code is at [{{launch.repo}}]({{launch.repo}}).

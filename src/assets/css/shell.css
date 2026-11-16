@@ -156,4 +156,8 @@ html:not(.js) .scrolly-grid { grid-template-columns: minmax(0, 720px); }
 .foot-base { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; margin-top: 44px; padding-block: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .foot-base button { height: 26px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--muted); font: inherit; } .foot-base button:hover { color: var(--fg); border-color: var(--fg); }
 html:not(.js) .foot-dwell, html:not(.js) .foot-base button { display: none; }
+.foot-tools { display: inline-flex; gap: 8px; align-items: center; }
+.foot-base .foot-motion[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.foot-base button:focus-visible { border-radius: 999px; }
 @media (max-width: 560px) { .foot-mission { letter-spacing: .18em; } .chat { right: 14px; bottom: 14px; } }
+.foot-gh { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; } .foot-gh:hover { color: var(--fg); }

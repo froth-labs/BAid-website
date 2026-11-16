@@ -1,6 +1,7 @@
 // Timeline of the hero arriving: is anything visible before the motion layer starts?
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--enable-unsafe-swiftshader'] });
+import { chromePath } from './chrome.mjs';
+const b = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--enable-unsafe-swiftshader'] });
 const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900 });
 await p.evaluateOnNewDocument(() => {
   window.__log = []; const t0 = performance.now();

@@ -3,7 +3,7 @@ slug: pricing
 nav: Pricing
 og: Pricing
 title: "BAiD pricing"
-description.teaser: "BAiD is not released, so nothing costs anything yet. The core will be open source and free to run yourself. No hosted plan or price has been announced."
+description.teaser: "BAiD is not released, so nothing costs anything yet. The core is open source and free to run yourself. No hosted plan or price has been announced."
 description.launch: "BAiD is open source and free to run yourself. No hosted plan or price has been announced."
 ---
 
@@ -22,13 +22,13 @@ BAiD is open source. You run it yourself, next to your agent. This page says wha
 ### Open source
 
 <!-- teaser -->
-**Free.** The core of BAiD will be open source. You run it yourself, next to your agent.
+**Free.** The core of BAiD is open source. You run it yourself, next to your agent.
 
 - Self-hosted, on your own machines
 - Sits in front of the stores you already use
-- Source code public at launch
+- Source code on GitHub
 
-[Join the waitlist](/#waitlist)
+[Join the waitlist](/#waitlist) [View on GitHub]({{launch.repo}})
 <!-- /teaser -->
 <!-- launch -->
 **Free.** The core of BAiD is open source. You run it yourself, next to your agent.

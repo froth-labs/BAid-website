@@ -2,6 +2,7 @@
 // to ahead of it. Until someone touches it, it plays both states by itself.
 // The SVG mark works on its own; the three.js mark loads lazily on top when WebGL and motion allow.
 import { schedule, fmt, pct, layerEase, ECHO_STEP } from './schedule.js';
+import { reduce } from './motion.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -16,7 +17,7 @@ export function init(fig, demo) {
   const statTotal = $('[data-stat="total"]'), statPct = $('[data-stat="pct"]');
   const echoes = [1, 2].map((k) => $(`[data-echo="${k}"]`)), rings = [1, 2].map((k) => $(`[data-ring="${k}"]`));
   const comets = $$('[data-comet]');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // motion setting: see motion.js
 
   // ---- trace lanes ----
   const lanes = { agent: $('[data-lane="agent"]'), memory: $('[data-lane="memory"]') };
@@ -142,7 +143,7 @@ export function init(fig, demo) {
   new IntersectionObserver(([en]) => { st.visible = en.isIntersecting; if (st.visible) run(); else stop(); }, { rootMargin: '80px' }).observe(fig);
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : run()));
   document.addEventListener('baid:view', () => { stop(); requestAnimationFrame(run); });
-  reduce.addEventListener('change', () => { if (reduce.matches) { fig.classList.remove('is-3d'); still(); } else { heads.forEach((h) => { h.style.display = ''; }); run(); } });
+  reduce.addEventListener('change', () => { if (reduce.matches) { fig.classList.remove('is-3d'); still(); } else { heads.forEach((h) => { h.style.display = ''; }); comets.forEach((c) => { c.style.opacity = ''; }); if (st.mark3d) fig.classList.add('is-3d'); else load3d(); if (!st.touched) fig.classList.add('is-auto'); layout(); run(); } });
 
   // three.js mark: only with WebGL, motion allowed, and not in data-saver mode
   async function load3d() {

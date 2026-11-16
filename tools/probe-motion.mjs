@@ -1,6 +1,7 @@
 // How much is moving at once? Counts running CSS animations at rest on each screen of the home page.
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+import { chromePath } from './chrome.mjs';
+const b = await puppeteer.launch({ executablePath: chromePath, headless: 'new', args: ['--hide-scrollbars', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900 });
 await p.goto((process.argv[2] || 'http://localhost:8120') + '/', { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 3500));

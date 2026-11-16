@@ -12,16 +12,12 @@ description.launch: "Install BAiD, connect your agent, and read how it fits betw
 <!-- teaser -->
 # Docs, before there is a release
 
-BAiD is not released, so there is nothing to install and no reference to read yet. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today.
-
-**Status: {{status}}**
+BAiD is not released, so there is nothing to install and no reference to read yet. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
 <!-- /teaser -->
 <!-- launch -->
 # Docs
 
 Start here, then continue in the full docs at [{{launch.docs}}]({{launch.docs}}).
-
-**Status: {{status}}**
 
 ## Install
 

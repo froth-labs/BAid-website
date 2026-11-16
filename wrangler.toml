@@ -1,0 +1,11 @@
+# Cloudflare Pages project for https://frothlabs.in. Setup steps: README.md, "Deploy on Cloudflare Pages".
+# Cloudflare reads this file on every deploy, so the D1 binding lives here, not in the dashboard.
+name = "baid-site"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "DB"                     # env.DB in functions/api/subscribe.js
+database_name = "baid-waitlist"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # printed by: npx wrangler d1 create baid-waitlist
+migrations_dir = "migrations"

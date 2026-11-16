@@ -11,7 +11,7 @@ npm start          # builds, then serves ./public on http://localhost:8120 (publ
 
 The server rebuilds when anything in `content/`, `src/` or `site.config.json` changes.
 
-`public/` is the whole site as plain files. Any static host can serve it, with two things lost: the `Accept: text/markdown` negotiation and the waitlist endpoint. Both live in `server.mjs`. The `.md` files still work on a static host because they are real files.
+`public/` is the whole site as plain files. Production is Cloudflare Pages at https://frothlabs.in (see "Deploy on Cloudflare Pages" below): there, `functions/_middleware.js` does the `Accept: text/markdown` negotiation and `functions/api/subscribe.js` stores waitlist sign-ups in D1. Locally, `server.mjs` does both jobs.
 
 ## Teaser or launch
 
@@ -47,6 +47,8 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 | Logo geometry (traced from `brand/*.png`) | `src/logo-geometry.mjs` |
 | Traced SVG logos | `brand/*.svg` |
 | Waitlist sign-ups (local only) | `data/waitlist.jsonl` |
+| Waitlist sign-ups (production) | Cloudflare D1 database `baid-waitlist`, table `subscribers` (`migrations/`) |
+| Cloudflare Pages | `wrangler.toml`, `functions/`, and `_headers` / `_routes.json` / `404.html` written by the build |
 
 ## Writing content
 
@@ -75,20 +77,45 @@ node tools/verify-logo.mjs   # overlap between the traced logo and the PNG
 
 ## Motion
 
-All motion is decoration on top of complete content. With JavaScript off, with reduced motion on, or without WebGL, every section still reads in full. Each animated piece pauses when it is off screen.
+All motion is decoration on top of complete content. With JavaScript off, with motion reduced, or without WebGL, every section still reads in full.
+
+Animation plays for everyone by default, including visitors whose operating system asks for reduced motion (Windows "Animation effects" off, macOS "Reduce motion"): the site does not read `prefers-reduced-motion`. Instead the last row of the footer has a "Reduce motion" button (also in the command menu). It sets `html.reduce-motion`, is remembered in `localStorage` as `baid-motion`, and is read by `src/assets/js/motion.js`, which every animated module imports instead of `matchMedia`. Each animated piece pauses when it is off screen.
 
 - Green means live. Amber means waiting.
 - The hero figure plays both states by itself until someone drags it.
 - The explainer under the hero is driven by scroll position.
 - One thing moves per screen. At rest the hero's only motion is the figure; it shows one state per run and switches in the pause between runs. Nothing else loops unless the visitor causes it (`node tools/probe-motion.mjs` counts what is running on each screen).
 - Headings arrive word by word; nothing in the hero is visible before the motion layer starts (it shows anyway after 2.5 s if that layer fails to load).
-- On a mouse, a soft light and a ring follow the cursor (green on ink, orange on cream), the ring stretches as it travels, headline letters lift as it passes, and cards tilt slightly.
+- On a mouse, a soft light and a ring follow the cursor (green on ink, orange on cream), the ring stretches a little as it travels, headline letters lift as it passes, and cards tilt slightly.
 - The Human / Agent switch is a dock at the bottom centre. It appears after about 280 px of scroll, on keyboard focus, and always in Agent view.
+
+## Deploy on Cloudflare Pages
+
+The site is one Cloudflare Pages project: static files from `public/`, two Pages Functions, and one D1 database for the waitlist. Domain: `frothlabs.in`.
+
+One-time setup (run `npx wrangler login` first):
+
+1. Create the database: `npx wrangler d1 create baid-waitlist`. Copy the `database_id` it prints into `wrangler.toml` (replace `REPLACE_WITH_D1_DATABASE_ID`) and commit that.
+2. Create the table: `npx wrangler d1 migrations apply baid-waitlist --remote`.
+3. In the Cloudflare dashboard: Workers & Pages, Create, Pages, connect this GitHub repository. Framework preset: none. Build command: `npm run build`. Build output directory: `public`. Cloudflare reads `wrangler.toml` for the D1 binding and `.node-version` for Node.
+4. In the project's Custom domains tab, add `frothlabs.in` (and `www.frothlabs.in` if you want it, with a redirect rule from www to the apex). If the domain's DNS is on Cloudflare, the records are created for you.
+
+Every push to `main` then builds and deploys. Pull requests get preview URLs.
+
+Reading the waitlist: `npx wrangler d1 execute baid-waitlist --remote --command "SELECT email, role, submitted_by, created_at FROM subscribers ORDER BY id DESC"` (add `--json` to export).
+
+What runs where:
+
+- `functions/api/subscribe.js`: `POST /api/subscribe`. Validates with `src/waitlist-schema.mjs` (shared with `server.mjs`), ignores the honeypot, stores each email once. A plain form post (JavaScript off) is redirected back to `/?joined=1#waitlist`. `GET` describes the fields, for agents.
+- `functions/_middleware.js`: runs only on page routes (`_routes.json`). Answers `Accept: text/markdown` with the page's `.md` twin and adds the `Link` header pointing to it.
+- `_headers`: security headers and CSP (`src/headers.mjs`, shared with `server.mjs`), and CORS on the files agents read.
+- `404.html`: without it, Pages would answer unknown paths with the home page.
+
+Optional: add a Cloudflare rate-limiting rule on `/api/subscribe` (for example 20 requests per 10 minutes per IP) to match what `server.mjs` does locally.
 
 ## Before you publish
 
-1. Set `siteUrl` in `site.config.json` to the real origin, then run `npm run og`.
-2. Point `waitlist.endpoint` at a real backend if the host is static.
-3. Replace the build log entries and their links with real posts.
-4. Check the copy that makes commitments: the team section, the roadmap, the pricing page and the company page.
-5. For launch: replace `launch.repo`, `launch.docs` and `launch.install`.
+1. Do the one-time Cloudflare setup above.
+2. Replace the build log entries and their links with real posts.
+3. Check the copy that makes commitments: the team section, the roadmap, the pricing page and the company page.
+4. For launch mode: `launch.docs` points at the repository README, and `launch.install` is still a guess.
