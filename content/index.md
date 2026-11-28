@@ -1,42 +1,41 @@
 ---
 slug: index
 nav: Home
-title.teaser: "BAiD: agents that don't wait on their memory"
-title.launch: "BAiD: memory that is ready before your agent asks"
-description.teaser: "AI agents spend a large part of every task stopped, waiting on their own memory. BAiD is building the layer that takes the wait out, without changing your database. Join the waitlist."
-description.launch: "BAiD is an open-source Rust layer between AI agents and their memory. It fetches what the agent will need while the model is still thinking. Your database stays as it is."
+title.teaser: "BAiD Guard: agents that don't overwrite each other"
+title.launch: "BAiD Guard: agents overwrite each other. Guard catches it."
+description.teaser: "When AI agents share one memory, they quietly write over each other's changes. BAiD Guard reports every write made from an outdated view, and can refuse it. Your database stays as it is. Join the waitlist."
+description.launch: "BAiD Guard is an open-source Rust layer between AI agents and the memory they share. It reports every write made from an outdated view, and can refuse it. Your database stays as it is."
 ---
 
 ::: hero
-# Agents aren't slow. *They're waiting.*
+# Your agents agree. *Your memory doesn't.*
 
 <!-- teaser -->
-An agent thinks, then stops and waits on its own memory. Then it thinks again, and waits again. BAiD is building the layer that takes the wait out. Your database stays as it is.
+Agent A reads a customer record. Agent B updates it. Agent A writes its old view back, and B's change is gone. No error, no log line. BAiD Guard sees every write made from an outdated view, tells you which agent, what it missed and who changed it. Your database stays as it is.
 
 [Join the waitlist](#waitlist)
 <!-- /teaser -->
 <!-- launch -->
-An open-source Rust layer between your agent and its memory. It fetches what the agent will need while the model is still thinking. Your database stays as it is.
+Agent A reads a customer record. Agent B updates it. Agent A writes its old view back, and B's change is gone. No error, no log line. BAiD Guard is an open-source Rust layer between your agents and the memory they share: it reports every write made from an outdated view, and can refuse it. Your database stays as it is.
 
 [Install](#install) [GitHub]({{launch.repo}}) [Docs]({{launch.docs}})
 <!-- /launch -->
 :::
 
 ::: demo
-## Figure 1. One agent task, run twice
+## Figure 1. Two agents, one record
 
 This page has one main interactive figure. This is the same figure in words.
 
-An agent task is drawn as a timeline of {{demo.steps}} steps. In each step the model thinks, then the agent waits while its memory answers. A slider moves the agent's memory from *behind* the agent to *ahead* of it. Until you touch it, the figure shows one state per run and switches between runs.
+Two agents work on the same customer record, `customer:acme`. Each reads it, thinks, then writes. Agent A reads the record while its plan is *basic*. Agent B reads it too, then changes the plan to *pro*. A switch sets BAiD Guard to off, report or protect. Until you touch it, the figure plays each setting in turn.
 
-- **Memory behind the agent.** This is how agents run today. The agent asks, then waits. The task takes {{demo.before.total}} s, and {{demo.before.wait}} s of that ({{demo.before.waitPct}}%) is the agent standing still.
-- **Memory ahead of the agent.** This is what BAiD is building. The lookup is already under way while the model thinks, so the answer is there when the agent asks. The same task takes {{demo.after.total}} s, with {{demo.after.wait}} s ({{demo.after.waitPct}}%) spent waiting. The first lookup still waits in full, because there is nothing to go on yet.
+- **Without Guard (off).** Agent B writes first. Agent A then writes from the copy it read before B's change: the plan goes back to *basic*, and B's change is lost. Nothing reports it.
+- **With Guard, report mode.** The same thing happens, and the write comes back flagged: which record (`customer:acme`), which agent changed it (agent B), and when (after agent A read it, before A wrote).
+- **With Guard, protect mode.** Agent A's write is refused before it reaches the database. A reads the record again and writes on top of B's change. The plan stays *pro*, and nothing is lost.
 
-In the figure, the two echo layers of the BAiD mark start behind it, like shadows. As you drag, they move out in front of it.
+Under the mark, a timeline has a lane for agent A, one for agent B and one for the record. With Guard on, a guard line runs between the agents and the record: the out-of-date write is flagged there (report) or stopped there (protect). Above the timeline, the BAiD mark stands for the record and its echo layers are older copies of it. Each write lands on top and pushes the older copies back. A write made from an older copy climbs over the newer version, which drops behind: that is the lost change. With Guard on, that write turns orange; in protect mode it bounces back before it lands.
 
-{{demo.table}}
-
-{{demo.label}} BAiD has not shipped and has no measurements yet.
+{{guard.label}}
 :::
 
 ::: ticker

@@ -152,5 +152,55 @@
       ]
     }
   ],
-  "_stories": "ILLUSTRATIVE SCENARIOS. Made-up examples of where agents wait. They are not customers and the timings are not measurements."
+  "_stories": "ILLUSTRATIVE SCENARIOS. Made-up examples of where agents wait. They are not customers and the timings are not measurements.",
+  "guard": {
+    "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
+    "label": "Example timeline, not a measurement.",
+    "record": "customer:acme",
+    "end": 6.9,
+    "events": {
+      "aRead": 0.3,
+      "bRead": 0.9,
+      "bWrite": 2.0,
+      "aWrite": 3.4,
+      "aReread": 4.4,
+      "aWrite2": 5.4
+    },
+    "segs": {
+      "start": "basic",
+      "b": "pro · B",
+      "aStale": "basic · A",
+      "aTop": "pro · A"
+    },
+    "modes": [
+      {
+        "id": "off",
+        "name": "off",
+        "outcome": "B's change is lost. Nothing reports it."
+      },
+      {
+        "id": "report",
+        "name": "report",
+        "outcome": "Flagged: customer:acme, changed by agent B after A read it."
+      },
+      {
+        "id": "protect",
+        "name": "protect",
+        "outcome": "A's write refused. A read again and wrote on top. Nothing lost."
+      }
+    ],
+    "say": {
+      "start": "record: plan is basic",
+      "aRead": "agent A: reads the record, plan is basic",
+      "bRead": "agent B: reads the record",
+      "bWrite": "agent B: writes plan: pro",
+      "aWrite": "agent A: writes from its old copy, plan: basic",
+      "lost": "record: plan is basic again. B's change is gone",
+      "flag": "guard: stale write flagged, changed by agent B",
+      "refused": "guard: refused, A's copy is out of date",
+      "aReread": "agent A: reads again, plan is pro",
+      "aWrite2": "agent A: writes on top, plan stays pro",
+      "kept": "record: plan is pro. Nothing lost"
+    }
+  }
 }

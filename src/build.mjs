@@ -115,6 +115,7 @@ export async function build(opts = {}) {
     'waitlist.fieldsTable': ['| Field | Type | Required | Notes |', '| --- | --- | --- | --- |', ...WAITLIST_FIELDS.map((f) => `| \`${f.name}\` | ${f.type} | ${f.required ? 'yes' : 'no'} | ${f.notes} |`)].join('\n'),
     'launch.repo': config.launch.repo, 'launch.docs': config.launch.docs, 'launch.install': config.launch.install,
     'demo.steps': String(demo.steps.length), 'demo.label': demo.label, 'demo.table': demoTable,
+    'guard.label': demo.guard.label, // Figure 1 (two agents, one record)
     'demo.before.total': fmt(before.total), 'demo.before.wait': fmt(before.wait), 'demo.before.waitPct': String(Math.round(before.waitPct * 100)),
     'demo.after.total': fmt(after.total), 'demo.after.wait': fmt(after.wait), 'demo.after.waitPct': String(Math.round(after.waitPct * 100)),
     log: '<!--log-->\n' + log.map((e) => `- **${e.date}. ${e.title}.** ${e.body} [On X](${e.link})`).join('\n') + '\n<!--/log-->',

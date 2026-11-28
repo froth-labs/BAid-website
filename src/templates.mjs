@@ -231,37 +231,64 @@ function renderBlocks(page, ctx) {
     prose(b) { return `<div class="wrap prose">${html(lex(b.body))}</div>`; },
   };
 
+  // Figure 1: two agents, one record, with BAiD Guard off / report / protect (src/assets/js/demo.js).
+  // The markup is the finished state of every setting; CSS shows the checked setting (works without
+  // JavaScript), and the script replays it on a clock. Times come from content/data/demo.json (guard).
   function figure(b) {
     const t = lex(b.body), h = t.find((x) => x.type === 'heading'), rest = t.filter((x) => x !== h);
-    const s = ctx.before, title = inline(h.tokens).replace(/^Figure 1\.\s*/, '');
-    const pc = (x) => ((x / s.total) * 100).toFixed(2) + '%';
-    const lanes = { agent: s.segs.map((g) => `<i class="tb tb-think" style="left:${pc(g.thinkStart)};width:${pc(g.thinkEnd - g.thinkStart)}"></i>${g.wait ? `<i class="tb tb-wait" style="left:${pc(g.thinkEnd)};width:${pc(g.wait)}"></i>` : ''}`).join(''),
-      memory: s.segs.filter((g) => g.fetchEnd).map((g) => `<i class="tb tb-fetch" style="left:${pc(g.fetchStart)};width:${pc(g.fetchEnd - g.fetchStart)}"></i>`).join('') };
-    return `<div class="fig-wrap beam"><figure class="fig" data-demo aria-labelledby="fig1-cap">
-        <div class="fig-stage" data-stage>
-          ${markSvg(ctx.lg, { cls: 'mark--stage', interactive: true, viewBox: '81.4 45.6 860 860' })}
+    const g = ctx.demo.guard, E = g.events, END = g.end, S = g.segs, title = inline(h.tokens).replace(/^Figure 1\.\s*/, '');
+    const frame = `fig. 1 — ${h.text.replace(/^Figure 1\.\s*/, '').replace(/[*_`]/g, '').toLowerCase()}`;
+    const P = (x) => ((x / END) * 100).toFixed(2) + '%', n = (x) => +x.toFixed(2);
+    const ALL = 'off report protect', LOST = 'off report';
+    // one item on the timeline: `at` is when it appears; a `grow` item draws from `from` to `to` as the playhead passes
+    const item = (tag, cls, row, modes, at, { from = at, to = null, grow = false, lostAt = null, text = '' } = {}) =>
+      `<${tag} class="g-i ${cls}${lostAt != null ? ' is-lost' : ''}" data-row="${row}" data-modes="${modes}" data-at="${n(at)}"${grow ? ` data-grow data-from="${n(from)}" data-to="${n(to)}"` : ''}${lostAt != null ? ` data-lost-at="${n(lostAt)}"` : ''} style="left:${P(from)}${to != null ? `;width:${P(to - from)}` : ''}">${text}</${tag}>`;
+    const seg = (cls, modes, from, to, label, o = {}) => item('span', `g-seg ${cls}`, 'r', modes, from, { from, to, grow: true, text: `<b>${esc(label)}</b>`, ...o });
+    const items = [
+      item('i', 'g-span', 'a', ALL, E.aRead, { to: E.aWrite, grow: true }),
+      item('i', 'g-stale', 'a', 'report protect', E.aWrite, { from: E.bWrite, to: E.aWrite }),
+      item('i', 'g-dot', 'a', ALL, E.aRead),
+      item('i', 'g-w', 'a', 'off', E.aWrite),
+      item('i', 'g-w is-stale', 'a', 'report', E.aWrite),
+      item('i', 'g-w is-refused', 'a', 'protect', E.aWrite),
+      item('i', 'g-span', 'a', 'protect', E.aReread, { to: E.aWrite2, grow: true }),
+      item('i', 'g-dot', 'a', 'protect', E.aReread),
+      item('i', 'g-w', 'a', 'protect', E.aWrite2),
+      item('i', 'g-span', 'b', ALL, E.bRead, { to: E.bWrite, grow: true }),
+      item('i', 'g-dot', 'b', ALL, E.bRead),
+      item('i', 'g-w', 'b', ALL, E.bWrite),
+      item('i', 'g-flag', 'g', 'report', E.aWrite + 0.25),
+      seg('', ALL, 0, E.bWrite, S.start),
+      seg('is-b', LOST, E.bWrite, E.aWrite, S.b, { lostAt: E.aWrite + 0.35 }),
+      seg('is-a', 'off', E.aWrite, END, S.aStale),
+      seg('is-a is-stale', 'report', E.aWrite, END, S.aStale),
+      seg('is-b', 'protect', E.bWrite, E.aWrite2, S.b),
+      seg('is-a', 'protect', E.aWrite2, END, S.aTop),
+    ].join('');
+    const outAt = { off: E.aWrite + 0.7, report: E.aWrite + 0.5, protect: E.aWrite2 + 0.7 };
+    const data = JSON.stringify({ events: E, end: END, say: g.say }).replace(/</g, '\\u003c');
+    return `<div class="fig-wrap g-wrap" data-fig="${esc(frame)}"><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-labelledby="fig1-cap">
+        <div class="g-stage" data-stage>
+          ${markSvg(ctx.lg, { cls: 'mark--stage', viewBox: '81.4 45.6 860 860' })}
           <canvas class="fig-canvas" data-mark-canvas aria-hidden="true"></canvas>
-          <p class="fig-state mono" aria-hidden="true"><span class="dot"></span><span data-state>agent: waiting on memory</span></p>
-          <p class="fig-hint mono" aria-hidden="true">drag</p>
+          <p class="g-state mono" aria-hidden="true"><span class="dot"></span><span data-state>${esc(g.say.start)}</span></p>
+          <p class="g-rec mono" aria-hidden="true">${esc(g.record)}</p>
         </div>
-        <div class="fig-control">
-          <label class="mono" for="lead">Memory is</label>
-          <span class="mono fig-end" aria-hidden="true">behind</span>
-          <input id="lead" data-lead type="range" min="0" max="100" step="1" value="0" aria-describedby="fig1-cap" aria-valuetext="behind the agent">
-          <span class="mono fig-end" aria-hidden="true">ahead</span>
+        <div class="g-ctl" role="radiogroup" aria-labelledby="g-ctl-name">
+          <span class="g-ctl-name mono" id="g-ctl-name">BAiD Guard</span>
+          <span class="g-seg3">${g.modes.map((m, i) => `<label class="g-opt"><input type="radio" name="guard" value="${m.id}"${i ? '' : ' checked'} aria-describedby="g-out-${m.id}"><span>${esc(m.name)}</span></label>`).join('')}<i class="g-thumb" aria-hidden="true"></i></span>
+          <span class="g-auto mono" aria-hidden="true">auto</span>
         </div>
-        <div class="trace" data-trace aria-hidden="true">
-          <div class="trace-lane"><span class="trace-name mono">agent</span><div class="trace-track" data-lane="agent">${lanes.agent}</div></div>
-          <div class="trace-lane"><span class="trace-name mono">memory</span><div class="trace-track" data-lane="memory">${lanes.memory}</div></div>
-          <ul class="trace-key mono"><li><i class="tb tb-think"></i>thinks</li><li><i class="tb tb-wait"></i>waits</li><li><i class="tb tb-fetch"></i>lookup</li><li class="key-live"><i class="tb tb-live"></i>lookup, ahead</li></ul>
+        <div class="g-trace" aria-hidden="true">
+          <div class="g-names mono"><span data-row="a">agent A</span><span data-row="b">agent B</span><span data-row="g" data-modes="report protect">guard</span><span data-row="r">record</span></div>
+          <div class="g-plot"><i class="g-guard" data-modes="report protect"></i>${items}<i class="g-head"></i></div>
+          <div class="g-foot mono"><ul class="g-key"><li><i class="k-dot"></i>read</li><li><i class="k-w"></i>write</li><li data-modes="report protect"><i class="k-stale"></i>out of date</li><li data-modes="off report"><i class="k-lost"></i>lost</li></ul><span>${esc(g.label)}</span></div>
         </div>
-        <dl class="fig-stats">
-          <div><dt class="mono">Task time</dt><dd><span data-stat="total">${fmt(s.total)}</span><small> ${ctx.demo.unit}</small></dd></div>
-          <div><dt class="mono">Spent waiting</dt><dd><span data-stat="pct">${pct(s.waitPct)}</span></dd></div>
-        </dl>
-        <figcaption id="fig1-cap"><span class="mono">Fig. 1</span> ${title}. <span class="illus">${esc(ctx.demo.label)}</span>
+        <div class="g-outs">${g.modes.map((m) => `<p class="g-out g-out--${m.id} mono" id="g-out-${m.id}" data-modes="${m.id}" data-at="${n(outAt[m.id])}">${esc(m.outcome)}</p>`).join('')}</div>
+        <figcaption id="fig1-cap"><span class="mono">Fig. 1</span> ${title}. <span class="illus">${esc(g.label)}</span>
           <details class="fig-text"><summary>Read this figure as text</summary><div class="prose">${html(rest)}</div></details>
         </figcaption>
+        <script type="application/json" data-guard-data>${data}</script>
       </figure></div>`;
   }
 

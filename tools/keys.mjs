@@ -11,10 +11,11 @@ for (let i = 0; i < 16; i++) {
     const ring = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0; return `${e.tagName.toLowerCase()}${e.type ? '[' + e.type + ']' : ''} "${name}" focus-ring:${ring || e.type === 'range' ? 'yes' : 'NO'}`; }));
 }
 console.log(order.map((o, i) => `${String(i + 1).padStart(2)}. ${o}`).join('\n'));
-// slider by keyboard
-await p.focus('#lead'); for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight'); await p.keyboard.press('End');
+// figure 1: the Guard switch (radio group) by keyboard
+await p.focus('input[name="guard"]:checked'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
 await new Promise((r) => setTimeout(r, 1500));
-console.log('slider after End:', await p.evaluate(() => [document.querySelector('#lead').value, document.querySelector('#lead').getAttribute('aria-valuetext'), document.querySelector('[data-stat="total"]').textContent, document.querySelector('[data-stat="pct"]').textContent].join(' | ')));
+console.log('guard switch after 2x ArrowRight:', await p.evaluate(() => { const r = document.querySelector('input[name="guard"]:checked'), cs = getComputedStyle(document.activeElement);
+  return [r.value, 'focused:' + (document.activeElement === r), 'focus-ring:' + (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 ? 'yes' : 'NO'), document.getElementById(r.getAttribute('aria-describedby')).textContent].join(' | '); }));
 // command menu
 await p.keyboard.down('Control'); await p.keyboard.press('k'); await p.keyboard.up('Control'); await new Promise((r) => setTimeout(r, 300));
 await p.keyboard.type('agent'); await new Promise((r) => setTimeout(r, 100));
