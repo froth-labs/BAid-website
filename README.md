@@ -33,7 +33,7 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 | --- | --- |
 | Page copy (both modes) | `content/index.md`, `agents.md`, `docs.md`, `pricing.md`, `company.md`, `login.md` |
 | Build log entries | `content/log/*.md` |
-| Every number and scenario shown | `content/data/demo.json` (all illustrative) |
+| Every number and scenario shown | `content/data/demo.json` (`numbers`: our own synthetic demo, labelled; everything else: examples) |
 | Site URL, links, contact, launch placeholders | `site.config.json` |
 | Waitlist fields | `src/waitlist-schema.mjs` |
 | Design tokens and layout | `src/assets/css/site.css` |
@@ -82,7 +82,7 @@ All motion is decoration on top of complete content. With JavaScript off, with m
 
 Animation plays for everyone by default, including visitors whose operating system asks for reduced motion (Windows "Animation effects" off, macOS "Reduce motion"): the site does not read `prefers-reduced-motion`. Instead the last row of the footer has a "Reduce motion" button (also in the command menu). It sets `html.reduce-motion`, is remembered in `localStorage` as `baid-motion`, and is read by `src/assets/js/motion.js`, which every animated module imports instead of `matchMedia`. Each animated piece pauses when it is off screen.
 
-- Green means live. Amber means waiting.
+- One signal colour: orange marks the write made from an out-of-date copy (stale, flagged or refused). No green.
 - The hero figure plays both states by itself until someone drags it.
 - The explainer under the hero is driven by scroll position.
 - One thing moves per screen. At rest the hero's only motion is the figure; it shows one state per run and switches in the pause between runs. Nothing else loops unless the visitor causes it (`node tools/probe-motion.mjs` counts what is running on each screen).

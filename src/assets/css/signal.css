@@ -363,3 +363,7 @@ html:not(.js) .g-state { display: none; } /* it narrates the clock; without one,
   .st-out { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .chk-r { font-size: 11.5px; gap: 6px; }
 }
+
+/* ---------- unslop pass ---------- */
+/* glow washes are off (owner's decision): no tinted radial light behind the hero or page heads */
+.hero::before, .pagehead::before, .sec--cta::before { background: none; }

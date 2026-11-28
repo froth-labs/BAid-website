@@ -1,6 +1,5 @@
-// Live pieces below the hero: the running trace console, scenario stories, code tabs,
+// Live pieces below the hero: scenario stories, code tabs,
 // the scroll-driven explainer, and the "while you were reading" counter.
-import { schedule, fmt } from './schedule.js';
 
 import { reduce } from './motion.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -8,55 +7,6 @@ const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const SPEED = 1.35;
 const whenVisible = (el, on, off) => new IntersectionObserver(([e]) => (e.isIntersecting ? on() : off && off()), { rootMargin: '60px' }).observe(el);
-
-// ---------- trace console ----------
-export function initConsole(box, demo) {
-  const list = box.querySelector('[data-lines]'), c = (k) => box.querySelector(`[data-c="${k}"]`), btns = [...box.querySelectorAll('[data-lead-btn]')];
-  const lookups = demo.steps.filter((s) => s.wait > 0).length, u = demo.unit;
-  let lead = 0, events = [], t = 0, shown = 0, raf = 0, last = 0, seen = false, total = 0;
-
-  function plan() {
-    const s = schedule(demo.steps, lead); total = s.total; events = [];
-    s.segs.forEach((g, i) => {
-      events.push({ at: g.thinkStart, dur: g.thinkEnd - g.thinkStart, kind: 'think', k: 'think', m: `step ${i + 1}` });
-      if (g.fetchEnd) { const hit = g.wait < 0.3; events.push({ at: g.thinkEnd, dur: g.wait, kind: hit ? 'hit' : 'wait', k: hit ? 'ready' : 'wait', m: hit ? `${g.store}, already here` : g.store, lookup: true }); }
-    });
-    events.push({ at: s.total, dur: 0, kind: 'done', k: 'done', m: `${fmt(s.wait)} ${u} of it waiting`, d: `${fmt(s.total)} ${u}` });
-  }
-  function line(ev) {
-    const li = document.createElement('li'); li.className = `tl tl-${ev.kind}`;
-    const cell = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; li.append(sp); return sp; };
-    cell('tl-t', fmt(ev.at).padStart(4, '0')); cell('tl-k', ev.k); cell('tl-m', ev.m);
-    const bar = cell('tl-bar', ''); ev.fill = document.createElement('i'); bar.append(ev.fill);
-    cell('tl-d', ev.d || `${fmt(ev.dur)} ${u}`); ev.el = li; list.append(li);
-    while (list.children.length > 10) list.firstElementChild.remove();
-  }
-  function paint() {
-    while (shown < events.length && events[shown].at <= t) line(events[shown++]);
-    let waited = 0, done = 0;
-    for (let i = 0; i < shown; i++) { const ev = events[i], k = ev.dur ? clamp((t - ev.at) / ev.dur) : 1;
-      if (ev.fill) ev.fill.style.width = (k * 100).toFixed(1) + '%';
-      if (ev.el) ev.el.classList.toggle('is-active', k < 1);
-      if (ev.lookup) { waited += ev.dur * k; if (k >= 1) done++; } }
-    c('elapsed').textContent = fmt(Math.min(t, total)); c('wait').textContent = fmt(waited); c('lookups').textContent = `${done}/${lookups}`;
-  }
-  function restart() { plan(); t = 0; shown = 0; list.textContent = ''; }
-  function tick(now) {
-    raf = 0; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    t += dt * SPEED; if (t > total + 2.6) restart();
-    paint(); run();
-  }
-  function run() { if (!raf && seen && !document.hidden && !reduce.matches) raf = requestAnimationFrame(tick); }
-  function still() { restart(); t = total + 0.01; paint(); }
-  function setLead(v, user) { lead = v; btns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.leadBtn === Math.round(v)))); if (user || reduce.matches) { reduce.matches ? still() : restart(); } }
-
-  btns.forEach((b) => b.addEventListener('click', () => { setLead(+b.dataset.leadBtn, true); document.dispatchEvent(new CustomEvent('baid:setlead', { detail: +b.dataset.leadBtn })); }));
-  document.addEventListener('baid:lead', (e) => { if (e.detail.user) setLead(e.detail.value > 0.5 ? 1 : 0, true); });
-  whenVisible(box, () => { seen = true; last = 0; run(); }, () => { seen = false; });
-  document.addEventListener('visibilitychange', run);
-  reduce.addEventListener('change', () => { if (reduce.matches) still(); else { restart(); last = 0; run(); } });
-  if (reduce.matches) still(); else restart();
-}
 
 // ---------- stories (tabs that advance by themselves until touched) ----------
 export function initStories(tabsEl, panelsEl) {

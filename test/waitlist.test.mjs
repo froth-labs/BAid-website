@@ -25,3 +25,12 @@ test('wantsMarkdown: only when Markdown is preferred over HTML', () => {
   assert.equal(wantsMarkdown('text/markdown;q=0'), false);
   assert.equal(wantsMarkdown(''), false);
 });
+
+test('CSP allows exactly the inline scripts we ship, by hash', async () => {
+  const { createHash } = await import('node:crypto');
+  const { getCSP } = await import('../src/headers.mjs');
+  const { THEME_JS, THEME_404_JS } = await import('../src/inline.mjs');
+  const csp = await getCSP();
+  for (const js of [THEME_JS, THEME_404_JS]) assert.ok(csp.includes(`'sha256-${createHash('sha256').update(js).digest('base64')}'`));
+  assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp));
+});

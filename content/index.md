@@ -31,7 +31,7 @@ Two agents work on the same customer record, `customer:acme`. Each reads it, thi
 
 - **Without Guard (off).** Agent B writes first. Agent A then writes from the copy it read before B's change: the plan goes back to *basic*, and B's change is lost. Nothing reports it.
 - **With Guard, report mode.** The same thing happens, and the write comes back flagged: which record (`customer:acme`), which agent changed it (agent B), and when (after agent A read it, before A wrote).
-- **With Guard, protect mode.** Agent A's write is refused before it reaches the database. A reads the record again and writes on top of B's change. The plan stays *pro*, and nothing is lost.
+- **With Guard, protect mode.** Agent A's write is refused before it reaches the database. A reads the record again and writes on top of B's change. The plan stays *pro*, and in this example nothing is lost. (In our own demo, protect mode still lost a few updates and some agents gave up retrying; see the numbers below.)
 
 Under the mark, a timeline has a lane for agent A, one for agent B and one for the record. With Guard on, a guard line runs between the agents and the record: the out-of-date write is flagged there (report) or stopped there (protect). Above the timeline, the BAiD mark stands for the record and its echo layers are older copies of it. Each write lands on top and pushes the older copies back. A write made from an older copy climbs over the newer version, which drops behind: that is the lost change. With Guard on, that write turns orange; in protect mode it bounces back before it lands.
 

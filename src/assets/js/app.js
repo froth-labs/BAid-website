@@ -74,9 +74,11 @@ $$('[data-waitlist]').forEach((form) => {
     } catch (err) { btn.disabled = false; say(/try again/i.test(err.message) ? err.message : `${err.message} Please try again.`, 'is-err'); }
   });
 });
-if (new URLSearchParams(location.search).get('joined')) {
-  const m = $('#waitlist .wl-msg') || $('.wl-msg');
-  if (m) { m.textContent = 'You are on the list.'; m.classList.add('is-ok'); }
+{ // result of a plain form post (JavaScript was off when it was sent): shown once, then the URL is cleaned
+  const q = new URLSearchParams(location.search), ok = q.has('joined'), bad = q.has('join_error');
+  const m = (ok || bad) && ($('#waitlist .wl-msg') || $('.wl-msg'));
+  if (m) { m.textContent = ok ? 'Thanks. Your email is on the list.' : 'That did not go through. Please try again.'; m.classList.add(ok ? 'is-ok' : 'is-err'); }
+  if (ok || bad) history.replaceState(null, '', location.pathname + location.hash);
 }
 
 // ---- command menu (Cmd/Ctrl + K), loaded on first use ----
@@ -133,14 +135,13 @@ motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion
 // ---- motion and the live pieces (decoration: the page is complete without them) ----
 import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
 // The live pieces are below the hero: start them when the browser is idle, or sooner when one is about to scroll into view.
-const liveSel = '[data-scrolly],[data-console],[data-story-tabs],[data-codetabs],[data-dwell-box]';
+const liveSel = '[data-scrolly],[data-story-tabs],[data-codetabs],[data-dwell-box]';
 let liveStarted = false;
 const startLive = () => {
   if (liveStarted) return; liveStarted = true;
   import('./live.js').then((L) => {
     const run = (sel, fn) => { const el = $(sel); if (el) try { fn(el); } catch (e) { console.warn(sel, e); } };
     run('[data-scrolly]', (el) => L.initScrolly(el, site.demo));
-    run('[data-console]', (el) => L.initConsole(el, site.demo));
     run('[data-story-tabs]', (el) => L.initStories(el, $('[data-stories]')));
     run('[data-codetabs]', (el) => L.initCodeTabs(el, copy));
     run('[data-dwell-box]', (el) => L.initDwell(el, site.demo));

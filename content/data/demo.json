@@ -1,41 +1,5 @@
 {
-  "_readme": "ILLUSTRATIVE NUMBERS. Every number shown in the hero figure, and in its text equivalent, comes from this file. They are made up to show the shape of the idea. They are not measurements. Edit them here and rebuild.",
-  "label": "Illustrative timings, not a benchmark.",
-  "unit": "s",
-  "steps": [
-    {
-      "think": 1.4,
-      "wait": 0.9,
-      "store": "graph database",
-      "waitAhead": 0.9,
-      "note": "first lookup: nothing to go on yet"
-    },
-    {
-      "think": 1.3,
-      "wait": 1.1,
-      "store": "vector store",
-      "waitAhead": 0.1
-    },
-    {
-      "think": 1.6,
-      "wait": 0.7,
-      "store": "object storage",
-      "waitAhead": 0.1
-    },
-    {
-      "think": 1.2,
-      "wait": 1,
-      "store": "graph database",
-      "waitAhead": 0.1
-    },
-    {
-      "think": 1.1,
-      "wait": 0,
-      "store": "",
-      "waitAhead": 0,
-      "note": "final answer"
-    }
-  ],
+  "_readme": "Every number and example on the home page comes from this file. 'numbers' is MEASURED, but only in our own synthetic demo (see its _readme). 'guard', 'check' and 'guardStories' are EXAMPLES that show the shape of the idea; they are not measurements. Edit here and rebuild.",
   "guard": {
     "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
     "label": "Example timeline, not a measurement.",
@@ -69,7 +33,7 @@
       {
         "id": "protect",
         "name": "protect",
-        "outcome": "A's write refused. A read again and wrote on top. Nothing lost."
+        "outcome": "A's write refused. A read again and wrote on top. Nothing lost in this example."
       }
     ],
     "say": {
@@ -83,7 +47,7 @@
       "refused": "guard: refused, A's copy is out of date",
       "aReread": "agent A: reads again, plan is pro",
       "aWrite2": "agent A: writes on top, plan stays pro",
-      "kept": "record: plan is pro. Nothing lost"
+      "kept": "record: plan is pro. Nothing lost in this example"
     }
   },
   "check": {

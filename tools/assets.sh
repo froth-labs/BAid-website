@@ -49,7 +49,7 @@ run() {
   local res url ext
   res=$(higgsfield generate create "$model" --prompt "$prompt" $flags --wait --json)
   url=$(printf '%s' "$res" | python3 -c 'import sys,re; m=re.findall(r"https://[^\"\s]+\.(?:png|jpe?g|webp|mp4|webm|mov|glb)", sys.stdin.read()); print(m[0] if m else "")')
-  if [ -z "$url" ]; then echo "  no file URL in the result; raw result saved to $OUT/$name.json"; printf '%s' "$res" > "$OUT/$name.json"; return; fi
+  if [ -z "$url" ]; then echo "  no file URL in the result; raw result saved to $OUT/$name.json"; printf '%s' "$res" > "$OUT/$name.json"; FAILED=$((FAILED+1)); return; fi
   ext=${url##*.}; curl -fsSL "$url" -o "$OUT/$name.$ext"; printf '%s' "$res" > "$OUT/$name.json"
   echo "  saved $OUT/$name.$ext"
 }
@@ -66,17 +66,19 @@ free() {
   read -r w h < <(size "$flags")
   [[ "$flags" == *--image* ]] && ref=(--image-path "$LOGO" --image-strength 0.35)
   echo "→ $name (FLUX.1 schnell, ${w}x${h})"
-  mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}" --seed "${FREE_SEED:-42}" --width "$w" --height "$h" "${ref[@]}" --prompt "$prompt" --output "$OUT/$name.png"
+  mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}" --seed "${FREE_SEED:-42}" --width "$w" --height "$h" ${ref[@]+"${ref[@]}"} --prompt "$prompt" --output "$OUT/$name.png" || FAILED=$((FAILED+1))
 }
 
+FAILED=0
 cmd=${1:-list}; shift || true
 case "$cmd" in
   list) for r in "${ASSETS[@]}"; do printf '%-15s %-16s %s\n' "$(field "$r" 1)" "$(field "$r" 2)" "$(field "$r" 5)"; done ;;
   prompts) for r in "${ASSETS[@]}"; do printf '\n## %s  (%s, %s)\n%s\n' "$(field "$r" 1)" "$(field "$r" 3)" "$(field "$r" 5)" "$(field "$r" 4)"; done ;;
   free) command -v mflux-generate >/dev/null || { echo "install first: uv tool install --python 3.12 mflux"; exit 1; }
         if [ $# -eq 0 ]; then for r in "${ASSETS[@]}"; do free "$r"; done
-        else for want in "$@"; do for r in "${ASSETS[@]}"; do [ "$(field "$r" 1)" = "$want" ] && free "$r"; done; done; fi ;;
+        else for want in "$@"; do hit=; for r in "${ASSETS[@]}"; do [ "$(field "$r" 1)" = "$want" ] && { free "$r"; hit=1; }; done; [ -n "$hit" ] || { echo "unknown asset: $want (see: tools/assets.sh list)"; FAILED=$((FAILED+1)); }; done; fi ;;
   cost) for r in "${ASSETS[@]}"; do run cost "$r"; done ;;
   all)  for r in "${ASSETS[@]}"; do run make "$r"; done ;;
-  *)    for want in "$cmd" "$@"; do hit=; for r in "${ASSETS[@]}"; do [ "$(field "$r" 1)" = "$want" ] && { run make "$r"; hit=1; }; done; [ -n "$hit" ] || echo "unknown asset: $want (see: tools/assets.sh list)"; done ;;
+  *)    for want in "$cmd" "$@"; do hit=; for r in "${ASSETS[@]}"; do [ "$(field "$r" 1)" = "$want" ] && { run make "$r"; hit=1; }; done; [ -n "$hit" ] || { echo "unknown asset: $want (see: tools/assets.sh list)"; FAILED=$((FAILED+1)); }; done ;;
 esac
+[ "$FAILED" -eq 0 ] || { echo "$FAILED asset(s) failed"; exit 1; }

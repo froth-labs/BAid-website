@@ -1,6 +1,6 @@
 // HTML renderings of the content blocks. The Markdown rendering lives in build.mjs (toMarkdown).
 import { Marked } from 'marked';
-import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
+import { ECHO_STEP } from './assets/js/schedule.js';
 import { WAITLIST_PATH } from './waitlist-schema.mjs';
 import { THEME_JS } from './inline.mjs';
 
@@ -193,22 +193,6 @@ function renderBlocks(page, ctx) {
       const group = items.map((x) => `<span>${esc(x)}</span>`).join('');
       return `<section class="ticker" aria-label="${esc(lead)}"><div class="wrap ticker-in"><p class="ticker-lead mono">${esc(lead)}</p><p class="sr">${esc(items.join(', '))}</p><div class="ticker-view" aria-hidden="true"><div class="ticker-track">${group}${group}${group}${group}</div></div></div></section>`;
     },
-    trace(b) {
-      const { h, rest } = head(b, lex(b.body)), u = ctx.demo.unit, s = ctx.before;
-      const intro = rest.find((t) => t.type === 'paragraph'), others = rest.filter((t) => t !== intro);
-      const line = (t, kind, k, m, d) => `<li class="tl tl-${kind}"><span class="tl-t">${fmt(t).padStart(4, '0')}</span><span class="tl-k">${k}</span><span class="tl-m">${esc(m)}</span><span class="tl-bar"><i style="width:100%"></i></span><span class="tl-d">${d}</span></li>`;
-      const lines = s.segs.flatMap((g, i) => [line(g.thinkStart, 'think', 'think', `step ${i + 1}`, `${fmt(g.thinkEnd - g.thinkStart)} ${u}`), ...(g.fetchEnd ? [line(g.thinkEnd, 'wait', 'wait', g.store, `${fmt(g.wait)} ${u}`)] : [])]).join('')
-        + line(s.total, 'done', 'done', `${fmt(s.wait)} ${u} of it waiting`, `${fmt(s.total)} ${u}`);
-      return `<section class="sec sec--trace"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2>${intro ? `<p class="sub">${inline(intro.tokens)}</p>` : ''}</header><div class="sec-body">
-        <div class="console spot" data-console>
-          <div class="console-bar mono"><span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="console-name">agent.trace</span>
-            <div class="seg seg--sm" role="group" aria-label="Memory is"><button type="button" data-lead-btn="0" aria-pressed="true">behind</button><button type="button" data-lead-btn="1" aria-pressed="false">ahead</button></div></div>
-          <ol class="console-lines mono" data-lines aria-hidden="true">${lines}</ol>
-          <div class="console-foot mono" aria-hidden="true"><span>elapsed <b data-c="elapsed">${fmt(s.total)}</b> ${u}</span><span class="c-wait">waiting <b data-c="wait">${fmt(s.wait)}</b> ${u}</span><span>lookups <b data-c="lookups">${ctx.vars['demo.lookups']}/${ctx.vars['demo.lookups']}</b></span></div>
-        </div>
-        <details class="fig-text"><summary>Read this log as text</summary><div class="prose">${html(others)}</div></details>
-      </div></div></section>`;
-    },
     diagram(b) {
       const { h, rest } = head(b, lex(b.body));
       const nodes = rest.find((t) => t.type === 'list' && t.ordered), paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list' && !t.ordered);
@@ -373,7 +357,7 @@ export function page(p, ctx) {
     ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.trim() } })) }] : []),
   ];
   const data = {
-    mode, page: p.slug, md: p.mdRoute, demo: { steps: ctx.demo.steps, unit: ctx.demo.unit },
+    mode, page: p.slug, md: p.mdRoute, 
     nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'Approach', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Stories', href: '/#stories' }, { label: 'For your agent', href: '/#connect' }, { label: 'Fit', href: '/#fit' }, { label: 'Open source', href: '/#open' }, { label: 'Team', href: '/#team' }, { label: 'Build log', href: '/company#log' }, { label: 'Questions', href: '/#faq' },
       ...(launch ? [{ label: 'Install', href: '/#install' }, { label: 'GitHub', href: config.launch.repo }, { label: 'Docs', href: config.launch.docs }] : [{ label: 'Join the waitlist', href: '/#waitlist' }]),
       { label: 'llms.txt', href: '/llms.txt' }, { label: 'agent.json', href: '/.well-known/agent.json' }, { label: `${config.contact.xHandle} on X`, href: config.contact.x }],

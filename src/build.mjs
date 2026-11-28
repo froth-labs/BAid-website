@@ -7,9 +7,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
-import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
+import { ECHO_STEP } from './assets/js/schedule.js';
 import { fieldTiles } from './field.mjs';
-import { CSP, BASE_HEADERS, HSTS } from './headers.mjs';
+import { getCSP, BASE_HEADERS, HSTS } from './headers.mjs';
 import { THEME_404_JS } from './inline.mjs';
 import { WAITLIST_FIELDS, WAITLIST_PATH } from './waitlist-schema.mjs';
 import * as T from './templates.mjs';
@@ -85,7 +85,6 @@ export async function build(opts = {}) {
   const out = path.resolve(ROOT, opts.out || 'public');
   const site = config.siteUrl.replace(/\/$/, '');
   const demo = JSON.parse(read('content/data/demo.json'));
-  const before = schedule(demo.steps, 0), after = schedule(demo.steps, 1);
   const lg = logoData();
 
   // build log entries
@@ -95,20 +94,8 @@ export async function build(opts = {}) {
     return { ...meta, body: body.trim().replace(/\s*\n\s*/g, ' ') };
   }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
-  const u = demo.unit;
-  const demoTable = [
-    '| Step | Model thinks | Waits, memory behind | Waits, memory ahead | Memory asked |', '| --- | --- | --- | --- | --- |',
-    ...demo.steps.map((s, i) => `| ${i + 1} | ${fmt(s.think)} ${u} | ${s.wait ? fmt(s.wait) + ' ' + u : 'none'} | ${s.wait ? fmt(s.waitAhead) + ' ' + u : 'none'} | ${s.store || 'none (' + (s.note || 'no lookup') + ')'} |`),
-    `| **Whole task** | ${fmt(before.think)} ${u} thinking | ${fmt(before.wait)} ${u} waiting, ${fmt(before.total)} ${u} in all | ${fmt(after.wait)} ${u} waiting, ${fmt(after.total)} ${u} in all | |`,
-  ].join('\n');
-
   const stories = demo.guardStories.items;
-  const demoLog = ['```text', ...before.segs.flatMap((g, i) => [
-    `${fmt(g.thinkStart).padStart(4, '0')}  think  step ${i + 1}${' '.repeat(22)}${fmt(g.thinkEnd - g.thinkStart)} ${u}`,
-    ...(g.fetchEnd ? [`${fmt(g.thinkEnd).padStart(4, '0')}  wait   ${g.store.padEnd(28)}${fmt(g.wait)} ${u}`] : [])]),
-    `${fmt(before.total).padStart(4, '0')}  done   ${fmt(before.wait)} ${u} of ${fmt(before.total)} ${u} was waiting`, '```'].join('\n');
   const vars = {
-    'demo.saved': fmt(before.total - after.total), 'demo.lookups': String(demo.steps.filter((x) => x.wait > 0).length), 'demo.log': demoLog,
     stories: stories.map((st) => `- **${st.name}.** ${st.line} Example, record ${st.record}. Without Guard: ${st.off} With Guard: ${st.on}`).join('\n'),
     'check.record': demo.check.record, 'check.latest': String(demo.check.latest), 'check.okSaw': String(demo.check.rows.find((r) => r.verdict === 'passes').saw), 'check.staleSaw': String(demo.check.rows.find((r) => r.verdict === 'flagged').saw),
     ...Object.fromEntries(['agents', 'perAgent', 'tasks', 'total', 'lost', 'flagged', 'missed', 'protectLost', 'gaveUp', 'retries', 'scope'].map((k) => ['numbers.' + k, String(demo.numbers[k])])),
@@ -117,10 +104,7 @@ export async function build(opts = {}) {
     'waitlist.url': new URL(WAITLIST_PATH, site + '/').href,
     'waitlist.fieldsTable': ['| Field | Type | Required | Notes |', '| --- | --- | --- | --- |', ...WAITLIST_FIELDS.map((f) => `| \`${f.name}\` | ${f.type} | ${f.required ? 'yes' : 'no'} | ${f.notes} |`)].join('\n'),
     'launch.repo': config.launch.repo, 'launch.docs': config.launch.docs, 'launch.install': config.launch.install,
-    'demo.steps': String(demo.steps.length), 'demo.label': demo.label, 'demo.table': demoTable,
     'guard.label': demo.guard.label, // Figure 1 (two agents, one record)
-    'demo.before.total': fmt(before.total), 'demo.before.wait': fmt(before.wait), 'demo.before.waitPct': String(Math.round(before.waitPct * 100)),
-    'demo.after.total': fmt(after.total), 'demo.after.wait': fmt(after.wait), 'demo.after.waitPct': String(Math.round(after.waitPct * 100)),
     log: '<!--log-->\n' + log.map((e) => `- **${e.date}. ${e.title}.** ${e.body} [On X](${e.link})`).join('\n') + '\n<!--/log-->',
   };
 
@@ -178,8 +162,8 @@ export async function build(opts = {}) {
 
   // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
-  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); }
-  const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, assets, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); }
+  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
   // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {
@@ -244,6 +228,7 @@ export async function build(opts = {}) {
   // ---------- Cloudflare Pages ----------
   // _headers: the same headers server.mjs sends. _routes.json: only pages and /api/* run a function
   // (functions/_middleware.js, functions/api/subscribe.js); every other file is served directly.
+  const CSP = await getCSP();
   fs.writeFileSync(path.join(out, '_headers'), [
     '/*', ...Object.entries({ ...BASE_HEADERS, 'Strict-Transport-Security': HSTS }).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
     ...pages.flatMap((p) => [p.mdRoute, '  Content-Type: text/markdown; charset=utf-8', '  Access-Control-Allow-Origin: *', '']),

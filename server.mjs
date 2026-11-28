@@ -10,7 +10,8 @@ import zlib from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { waitlistInfo, parseWaitlist, WAITLIST_PATH } from './src/waitlist-schema.mjs';
-import { CSP, BASE_HEADERS, wantsMarkdown } from './src/headers.mjs';
+import { getCSP, BASE_HEADERS, wantsMarkdown } from './src/headers.mjs';
+const CSP = await getCSP();
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8120;
@@ -24,7 +25,7 @@ function rebuild(why) {
     execFile(process.execPath, [path.join(ROOT, 'src/build.mjs'), '--out', OUT], { cwd: ROOT, env: process.env }, (err, stdout, stderr) => {
       if (err) console.error('[build] failed:', (stderr || err.message).trim().split('\n').slice(0, 6).join('\n'));
       else { console.log(`[build] ${stdout.trim()}${why ? ` (${why})` : ''}`); zipped.clear(); }
-      done();
+      done(!err);
     });
   });
 }
@@ -39,18 +40,22 @@ function waitlist(req, res) {
   if (req.method === 'GET' || req.method === 'HEAD') return json(res, 200, waitlistInfo());
   if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'Use POST.' }, { Allow: 'GET, POST' });
   if (limited(req.socket.remoteAddress)) return json(res, 429, { ok: false, error: 'Too many requests. Try again in a few minutes.' });
+  const type = req.headers['content-type'] || '', html = type.includes('application/x-www-form-urlencoded') && (req.headers.accept || '').includes('text/html');
+  // A plain HTML form (JavaScript off) goes back to the page, on success and on failure; everything else gets JSON.
+  const fail = (code, error) => (html ? (res.writeHead(303, { Location: '/?join_error=1#waitlist' }), res.end()) : json(res, code, { ok: false, error }));
+  const done = () => (html ? (res.writeHead(303, { Location: '/?joined=1#waitlist' }), res.end()) : json(res, 200, { ok: true }));
   let raw = '', over = false;
-  req.on('data', (c) => { raw += c; if (raw.length > 10000) { over = true; req.destroy(); } });
+  req.on('data', (c) => { if (over) return; raw += c; if (raw.length > 10000) { over = true; fail(413, 'Body is too large.'); } });
   req.on('end', () => {
     if (over) return;
-    const type = req.headers['content-type'] || '', isForm = type.includes('application/x-www-form-urlencoded');
-    const done = () => (isForm && (req.headers.accept || '').includes('text/html') ? (res.writeHead(303, { Location: '/?joined=1#waitlist' }), res.end()) : json(res, 200, { ok: true }));
     const { entry, spam, error } = parseWaitlist(raw, type);
-    if (error) return json(res, 400, { ok: false, error });
+    if (error) return fail(400, error);
     if (spam) return done();
-    fs.mkdirSync(path.dirname(DATA), { recursive: true });
-    const seen = fs.existsSync(DATA) && fs.readFileSync(DATA, 'utf8').split('\n').some((l) => { try { return JSON.parse(l).email === entry.email; } catch { return false; } });
-    if (!seen) fs.appendFileSync(DATA, JSON.stringify({ ...entry, at: new Date().toISOString() }) + '\n');
+    try {
+      fs.mkdirSync(path.dirname(DATA), { recursive: true });
+      const seen = fs.existsSync(DATA) && fs.readFileSync(DATA, 'utf8').split('\n').some((l) => { try { return JSON.parse(l).email === entry.email; } catch { return false; } });
+      if (!seen) fs.appendFileSync(DATA, JSON.stringify({ ...entry, at: new Date().toISOString() }) + '\n');
+    } catch (err) { console.error('[waitlist] could not save:', err.message); return fail(500, 'Could not save that right now. Please try again in a minute.'); }
     done();
   });
 }
@@ -93,7 +98,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, headers); res.end(req.method === 'HEAD' ? undefined : body);
 });
 
-await rebuild();
+if (!(await rebuild())) { console.error('[build] the first build failed, so there is nothing to serve. Fix the error above and start again.'); process.exit(1); }
 let timer;
 for (const p of ['content', 'src', 'site.config.json']) {
   fs.watch(path.join(ROOT, p), { recursive: true }, (ev, f) => { clearTimeout(timer); timer = setTimeout(() => rebuild(`${p}${f ? '/' + f : ''} changed`), 200); });
