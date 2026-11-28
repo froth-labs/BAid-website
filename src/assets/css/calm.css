@@ -1,8 +1,8 @@
 /* Calm pass: more room, fewer boxes, one big headline. Loaded last, so it has the final say. */
 
 /* ---------- the light that follows the pointer: green on ink, warm orange on cream ---------- */
-:root, :root[data-theme="dark"] { --glow: rgba(47, 163, 107, .16); --spot: #2FA36B; --ambient: rgba(47, 163, 107, .12); }
-:root[data-theme="light"] { --glow: rgba(243, 124, 32, .24); --spot: #D5651A; --ambient: rgba(243, 124, 32, .13); }
+:root, :root[data-theme="dark"] { --glow: rgba(255, 79, 26, .05); --spot: #FF4F1A; --ambient: rgba(0, 0, 0, 0); }
+:root[data-theme="light"] { --glow: rgba(194, 55, 10, .05); --spot: #C2370A; --ambient: rgba(0, 0, 0, 0); }
 .aura { width: 680px; height: 680px; margin: -340px 0 0 -340px; background: radial-gradient(closest-side, var(--glow), transparent 72%); }
 .spot::before { background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 68%); }
 .spot::after { background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%); }
@@ -24,7 +24,7 @@
 .cursor.is-drag .cursor-ring i { inset: -18px; opacity: .9; animation-duration: 3s, 1.4s; }
 .cursor.is-down .cursor-ring::before { transform: scale(.7); }
 .cursor.is-drag.is-down .cursor-ring::before { transform: scale(1.5); }
-.cursor::after { color: #0B0C0E; }
+.cursor::after { color: #0A0A0B; }
 /* the round chat button floats and sends out a ring now and then */
 .chat-btn { animation: bob 5s ease-in-out infinite; }
 .chat-btn::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--spot); opacity: 0; animation: ring-out 4.5s var(--ease) infinite; pointer-events: none; }

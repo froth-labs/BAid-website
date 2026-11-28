@@ -1,4 +1,4 @@
-/* BAiD. Ink by default, warm cream as the light theme. One accent, used only for live moments. */
+/* BAiD. Ink by default, paper as the light theme. One signal colour (orange): the write that matters. */
 @font-face { font-family: "Geist"; src: url("/assets/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("/assets/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
@@ -12,19 +12,19 @@
 }
 :root, :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0B0C0E; --fg: #F1E3CC; --muted: #9F978A;
-  --surface: #121315; --surface-2: #1D1E20;
-  --line: #26272A; --line-2: #3A3934;
-  --mark: #F1E3CC; --echo-1: #66625A; --echo-2: #3A3934;
-  --accent: #2FA36B;
+  --bg: #0A0A0B; --fg: #F2EDE4; --muted: #8A867E;
+  --surface: #141416; --surface-2: #1C1C1F;
+  --line: #232326; --line-2: #34332F;
+  --mark: #F2EDE4; --echo-1: #66625A; --echo-2: #3A3934;
+  --accent: #FF4F1A;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F1E3CC; --fg: #0B0C0E; --muted: #5C5850;
-  --surface: #EBDCC3; --surface-2: #E1D1B6;
-  --line: #DCCDB4; --line-2: #C6BBA8;
-  --mark: #0B0C0E; --echo-1: #9F978A; --echo-2: #C6BBA8;
-  --accent: #155E3F;
+  --bg: #F2EDE4; --fg: #0A0A0B; --muted: #5E5A53;
+  --surface: #EAE4D9; --surface-2: #DFD8CB;
+  --line: #DAD3C6; --line-2: #C4BCAD;
+  --mark: #0A0A0B; --echo-1: #9F978A; --echo-2: #C6BBA8;
+  --accent: #C2370A;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

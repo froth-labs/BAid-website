@@ -14,7 +14,7 @@ const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => 
 // ---- theme ----
 function setTheme(t) {
   root.dataset.theme = t; store.set('baid-theme', t);
-  $('meta[name="theme-color"]').content = t === 'light' ? '#F1E3CC' : '#0B0C0E';
+  $('meta[name="theme-color"]').content = t === 'light' ? '#F2EDE4' : '#0A0A0B';
   $('link[rel="icon"]').href = t === 'light' ? '/assets/brand/baid-icon-cream.svg' : '/favicon.svg';
   document.dispatchEvent(new CustomEvent('baid:theme', { detail: t }));
 }

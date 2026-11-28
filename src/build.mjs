@@ -16,7 +16,7 @@ import * as T from './templates.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const PAGES = ['index', 'agents', 'docs', 'pricing', 'company', 'login'];
-const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css', 'texture.css']; // concatenated into one stylesheet
+const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css', 'texture.css', 'signal.css']; // concatenated into one stylesheet
 
 // ---------- content pipeline ----------
 const applyMode = (text, mode) =>

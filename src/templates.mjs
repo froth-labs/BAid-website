@@ -319,7 +319,7 @@ export function page(p, ctx) {
 <link rel="canonical" href="${url}">
 <link rel="alternate" type="text/markdown" href="${p.mdRoute}" title="This page as Markdown">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<meta name="theme-color" content="#0B0C0E">
+<meta name="theme-color" content="#0A0A0B">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
