@@ -138,7 +138,7 @@ function renderBlocks(page, ctx) {
       if (b.attrs.id === 'next') {
         const paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list');
         return `<section class="sec sec--next" id="next"><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2><p class="sub">${inline(paras[0].tokens)}</p></header><div class="sec-body">
-          <figure class="nx" data-fig="fig. 3 — in design, not built" data-next>${nextFigure()}<figcaption class="nx-cap mono">${paras.slice(1).map((p) => inline(p.tokens)).join(' ')}</figcaption></figure>
+          <figure class="nx" data-fig="fig. 3 — in design, not built" data-next><span class="fig-ref mono" aria-hidden="true">team working set</span>${nextFigure()}<figcaption class="nx-cap mono">${paras.slice(1).map((p) => inline(p.tokens)).join(' ')}</figcaption></figure>
           <ul class="points nx-points">${points.items.map((it) => `<li>${html(it.tokens)}</li>`).join('')}</ul></div></div></section>`;
       }
       return section(b, b.attrs.layout === 'row' ? 'sec--row' : '', body(rest), h); },
@@ -196,7 +196,7 @@ function renderBlocks(page, ctx) {
     diagram(b) {
       const { h, rest } = head(b, lex(b.body));
       const nodes = rest.find((t) => t.type === 'list' && t.ordered), paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list' && !t.ordered);
-      const ck = ctx.demo.check, chk = `<div class="chk" data-fig="fig. 2 — the check, example" aria-hidden="true"><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
+      const ck = ctx.demo.check, chk = `<div class="chk" data-fig="fig. 2 — the check, example" aria-hidden="true"><span class="fig-ref mono">record ${esc(ck.record)} · v${ck.latest}</span><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
       const node = (it, i) => `<article class="node spot${i === 1 ? ' node--baid' : ''}"><span class="num mono">${String(i + 1).padStart(2, '0')}</span>${i === 1 ? `<span class="node-mark" data-follow>${markSvg(ctx.lg, { cls: 'mark--follow', follow: true })}</span>` : ''}<div class="node-text">${html(it.tokens)}</div>${i === 1 ? chk : ''}</article>`;
       const wire = (dir) => `<div class="wire wire--${dir}" aria-hidden="true"><i></i><i></i><i></i></div>`;
       return `<section class="sec sec--diagram"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap">
@@ -213,7 +213,7 @@ function renderBlocks(page, ctx) {
         return `<li class="stat spot"><p class="stat-n mono"><span data-count data-to="${m[1]}" data-dec="${dec}">${m[1]}</span>${m[2] ? `<small>${esc(m[2])}</small>` : ''}</p><p class="stat-l">${inline(after.filter((x) => x.type !== 'em'))}</p></li>`; };
       const pc = (v) => (v / N.total * 100).toFixed(2) + '%';
       const rows = N.rows.map((r, i) => `<li class="nrow nrow--${r.id}" style="--r:${i}"><p class="nrow-name mono">${esc(r.name)}</p><div class="ntrack"><i class="n-lost" style="--w:${pc(r.lost)}"></i>${r.gaveUp ? `<i class="n-gave" style="--w:${pc(r.gaveUp)}"></i>` : ''}</div><p class="nrow-note mono">${esc(r.note)}</p></li>`).join('');
-      const fig = `<figure class="nfig" data-fig="fig. 4 — our own demo" aria-hidden="true"><p class="n-axis mono"><span>0</span><span>updates, of ${N.total}</span></p><ol class="nrows">${rows}</ol><ul class="n-key mono"><li><i class="k-lost"></i>lost</li><li><i class="k-flag"></i>lost, and flagged</li><li><i class="k-gave"></i>gave up after ${N.retries} retries (the cost)</li></ul></figure>`;
+      const fig = `<figure class="nfig" data-fig="fig. 4 — our own demo" aria-hidden="true"><span class="fig-ref mono">${N.agents} agents × ${N.perAgent} updates</span><p class="n-axis mono"><span>0</span><span>updates, of ${N.total}</span></p><ol class="nrows">${rows}</ol><ul class="n-key mono"><li><i class="k-lost"></i>lost</li><li><i class="k-flag"></i>lost, and flagged</li><li><i class="k-gave"></i>gave up after ${N.retries} retries (the cost)</li></ul></figure>`;
       return `<section class="sec sec--stats"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap"><header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>${fig}<ul class="stats">${list.items.map(tile).join('')}</ul></div></section>`;
     },
     stories(b) {
@@ -322,14 +322,31 @@ function renderBlocks(page, ctx) {
       </figure></div>`;
   }
 
-  const out = [];
+  // Background art slots and the section index rail (decorative, aria-hidden). Art renders only when
+  // src/assets/media/<id>.avif|.webp exist (tools/media.mjs); see ctx.art in build.mjs.
+  const ART = (b) => (b.type === 'hero' ? 'hero-bg' : b.type === 'explainer' && b.attrs.id === 'problem' ? 'problem' : b.type === 'diagram' && b.attrs.id === 'approach' ? 'guard'
+    : b.type === 'section' && b.attrs.id === 'next' ? 'bg-next' : b.type === 'stats' && b.attrs.id === 'numbers' ? 'bg-numbers' : b.type === 'waitlist' ? 'bg-waitlist' : null);
+  const picture = (id) => {
+    const a = ctx.art && ctx.art[id]; if (!a) return '';
+    const src = (ext) => a.files.filter((f) => f.ext === ext).map((f) => `/assets/media/${f.name} ${f.w}w`).join(', ');
+    return `<picture class="art" aria-hidden="true"><source type="image/avif" srcset="${src('avif')}" sizes="100vw"><source type="image/webp" srcset="${src('webp')}" sizes="100vw"><img src="/assets/media/${a.files.find((f) => f.ext === 'webp').name}" alt="" width="${a.w}" height="${a.h}" decoding="async"${id === 'hero-bg' ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+  };
+  const items = [];
   for (let i = 0; i < page.blocks.length; i++) {
     const b = page.blocks[i], next = page.blocks[i + 1];
-    if (b.type === 'hero') { out.push(R.hero(b, next && next.type === 'demo' ? next : null)); if (next && next.type === 'demo') i++; continue; }
-    if (b.type === 'demo') { out.push(`<section class="sec"><div class="wrap">${figure(b)}</div></section>`); continue; }
+    if (b.type === 'hero') { items.push({ b, html: R.hero(b, next && next.type === 'demo' ? next : null) }); if (next && next.type === 'demo') i++; continue; }
+    if (b.type === 'demo') { items.push({ b, html: `<section class="sec"><div class="wrap">${figure(b)}</div></section>` }); continue; }
     if (!R[b.type]) throw new Error(`No template for block type "${b.type}" in ${page.name}.md`);
-    out.push(R[b.type](b));
+    items.push({ b, html: R[b.type](b) });
   }
+  const numbered = items.filter((x) => /^<section class="(sec|scrolly)\b/.test(x.html)).length;
+  let railN = 0;
+  const out = items.map(({ b, html: h }) => {
+    const art = page.name === 'index' ? picture(ART(b) || '') : '';
+    const rail = page.name === 'index' && /^<section class="(sec|scrolly)\b/.test(h) ? `<div class="rail mono" aria-hidden="true"><span>${String(++railN).padStart(2, '0')} / ${String(numbered).padStart(2, '0')}</span><i></i></div>` : '';
+    if (!art && !rail) return h;
+    return h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls}${art ? ' has-art' : ''}"${rest}>${rail}${art}`);
+  });
   const faqBlock = page.blocks.find((b) => b.type === 'faq');
   const faq = !faqBlock ? [] : splitBy(lex(faqBlock.body), 3).filter((c) => c.head).map((c) => ({ q: c.head.text, a: c.body.map((t) => t.text || '').join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '') }));
   const firstH = page.blocks.flatMap((b) => lex(b.body)).find((t) => t.type === 'heading' && t.depth === 1);
@@ -439,7 +456,7 @@ ${html}
   </div>
 </section>
 
-<footer class="foot"><div class="foot-rule" aria-hidden="true"></div><div class="wrap"><div class="foot-frame">
+<footer class="foot"><div class="foot-rule" aria-hidden="true"></div><div class="wrap"><div class="foot-frame"><svg class="reg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor"/><path d="M12 1v22M1 12h22" stroke="currentColor" fill="none"/></svg>
   <div class="foot-word" data-follow aria-hidden="true"><span>${esc(config.name)}</span></div>
   <p class="foot-mission mono">Agents should never erase each other’s work.</p>
   <p class="foot-dwell mono" data-dwell-box>You have been on this page for <b data-dwell>0</b> s. In our own demo, ${ctx.demo.numbers.agents} agents lost <b class="c-wait">${ctx.demo.numbers.lost}</b> of ${ctx.demo.numbers.total} updates and nothing reported it. <span>Synthetic demo, on a laptop.</span></p>

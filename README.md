@@ -43,7 +43,9 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 | Inline head scripts (hashed into the CSP) | `src/inline.mjs` |
 | The hero figure | `src/assets/js/demo.js` |
 | Scroll explainer, live trace, stories, code tabs | `src/assets/js/live.js` |
-| Reveals, pointer light, dot grid, count-ups | `src/assets/js/fx.js` |
+| Reveals, GSAP SplitText headings, art parallax, pointer light, dot grid, count-ups | `src/assets/js/fx.js` |
+| Smooth scroll (Lenis, synced to GSAP ScrollTrigger) | `src/assets/js/scroll.js` |
+| Background art: raw images, converted files, converter | `media-raw/` (git-ignored), `src/assets/media/`, `tools/media.mjs` |
 | three.js mark | `src/mark3d.js` |
 | Logo geometry (traced from `brand/*.png`) | `src/logo-geometry.mjs` |
 | Traced SVG logos | `brand/*.svg` |
@@ -74,6 +76,7 @@ node tools/keys.mjs          # keyboard walkthrough
 node tools/probe-load.mjs    # timeline of the hero arriving, to check nothing shows early or twice
 node tools/film.mjs          # film strip: load, pointer effects, scroll dock
 node tools/verify-logo.mjs   # overlap between the traced logo and the PNG
+node tools/media.mjs         # media-raw/<id>.png|jpg|webp -> src/assets/media/<id>.avif + .webp (1600w, plus -2800 for srcset)
 ```
 
 ## Motion
@@ -86,9 +89,18 @@ Animation plays for everyone by default, including visitors whose operating syst
 - The hero figure plays both states by itself until someone drags it.
 - The explainer under the hero is driven by scroll position.
 - One thing moves per screen. At rest the hero's only motion is the figure; it shows one state per run and switches in the pause between runs. Nothing else loops unless the visitor causes it (`node tools/probe-motion.mjs` counts what is running on each screen).
-- Headings arrive word by word; nothing in the hero is visible before the motion layer starts (it shows anyway after 2.5 s if that layer fails to load).
+- Headings arrive letter by letter out of a sideways blur: GSAP SplitText (`aria: "auto"` keeps the accessible name), played once by ScrollTrigger. With motion reduced nothing is split. Paragraphs and blocks keep a plain rise and fade (CSS). Nothing in the hero is visible before the motion layer starts (it shows anyway after 2.5 s if that layer fails to load).
+- GSAP (core, ScrollTrigger, SplitText) and Lenis are npm dependencies bundled by esbuild into the motion chunk: no CDN. Lenis smooth scroll runs only on desktop pointer devices, never under `navigator.webdriver` (so the screenshot tools are deterministic), and stops and starts live with the Reduce motion button. Mouse clicks on in-page links glide below the nav; keyboard use, focus and the command menu scroll natively.
 - On a mouse, a soft light and a ring follow the cursor (green on ink, orange on cream), the ring stretches a little as it travels, headline letters lift as it passes, and cards tilt slightly.
 - The Human / Agent switch is a dock at the bottom centre. It appears after about 280 px of scroll, on keyboard focus, and always in Agent view.
+
+## Background art
+
+Six optional decorative slots, one per section: `hero-bg` (hero), `problem` (the scroll explainer), `guard` (What we are building), `bg-next` (Next), `bg-numbers` (In numbers), `bg-waitlist` (Waitlist). Put `media-raw/<id>.png|jpg|webp` there (git-ignored; `tools/assets.sh` can generate them), run `node tools/media.mjs`, and commit `src/assets/media/`. The converter writes `<id>.avif` and `<id>.webp` at 1600w (target: AVIF at most 250 KB) plus `<id>-2800.*` for wide screens, and prints the sizes. The build renders a `<picture>` behind a section only when both `<id>.avif` and `<id>.webp` exist, so the site looks finished without any: `aria-hidden`, empty alt, width and height from the file (the layer fills the section, so CLS stays 0), lazy except the hero (`fetchpriority="high"`), faded out at every edge by a mask and dimmed for AA text contrast (`.art` in `signal.css`). GSAP parallax moves the image at most about 8% of the section height; off with Reduce motion.
+
+## Little structures
+
+Quiet technical details in `signal.css`, all `aria-hidden`, none animated: a section index rail (`03 / 11` and a ruler) at the top of each section of the home page, crosshair corners on `[data-fig]` frames, a reference label in the frame's top rule (`record customer:acme · v44`, from `content/data/demo.json`), and a registration mark in the footer.
 
 ## Deploy on Cloudflare Pages
 

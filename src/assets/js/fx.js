@@ -3,6 +3,11 @@
 const root = document.documentElement;
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 import { reduce } from './motion.js';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { initScroll } from './scroll.js';
+gsap.registerPlugin(ScrollTrigger, SplitText);
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
@@ -26,28 +31,34 @@ function scramble(el) {
   requestAnimationFrame(step);
 }
 
-// Wrap each word (and optionally each letter) so headings can rise into place word by word.
-// The text itself is untouched, so screen readers and copy and paste get the same words.
-function split(el, chars) {
-  let n = 0;
-  const walk = (node) => {
-    for (const child of [...node.childNodes]) {
-      if (child.nodeType === 3) {
-        const frag = document.createDocumentFragment();
-        child.textContent.split(/(\s+)/).forEach((part) => {
-          if (!part) return;
-          if (/^\s+$/.test(part)) { frag.append(' '); return; }
-          const w = document.createElement('span'), wi = document.createElement('span');
-          w.className = 'w'; wi.className = 'wi'; wi.style.setProperty('--w', n++);
-          if (chars) [...part].forEach((ch) => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; wi.append(c); }); else wi.textContent = part;
-          w.append(wi); frag.append(w);
-        });
-        child.replaceWith(frag);
-      } else if (child.nodeType === 1 && !child.classList.contains('caret')) walk(child);
-    }
-  };
-  walk(el); el.classList.add('is-split');
+// Headings arrive letter by letter out of a sideways blur (GSAP SplitText, played once by ScrollTrigger).
+// SplitText keeps the heading's accessible name (aria: "auto"). With motion reduced nothing is split, so every
+// word stays in place; turning motion down mid-visit reverts the split, turning it back on splits what is left.
+const HEADINGS = '.hero h1, .pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1';
+const splits = new Map();
+function splitHeadings() {
+  $$(HEADINGS).forEach((el) => {
+    if (splits.has(el) || el.closest('[data-agent]')) return;
+    const hero = el.matches('.hero h1'), blur = hero ? 22 : 14, side = hero ? '-.7em' : '-.45em';
+    const split = SplitText.create(el, { type: 'words,chars', aria: 'auto', wordsClass: 'w', charsClass: 'c' });
+    const chars = split.chars;
+    gsap.set(chars, { opacity: 0, filter: `blur(${blur}px)`, x: side, yPercent: 18, skewX: -8, transformOrigin: '0 100%' });
+    let tween = null;
+    const play = () => { if (!tween) tween = gsap.to(chars, { opacity: 1, filter: 'blur(0px)', x: 0, yPercent: 0, skewX: 0, duration: 1.1, ease: 'expo.out', stagger: { amount: Math.min(0.9, chars.length * (hero ? 0.03 : 0.02)) }, clearProps: 'transform,filter,opacity' }); };
+    const st = ScrollTrigger.create({ trigger: el, start: 'top 90%', end: 'max', once: true, onEnter: play });
+    splits.set(el, { split, st, stop: () => tween && tween.kill() });
+  });
 }
+function revertHeadings() { splits.forEach(({ split, st, stop }) => { stop(); st.kill(); split.revert(); }); splits.clear(); }
+
+// Background art drifts a few percent against the scroll (transform only; the image is taller than its box to cover it).
+let artCtx = null;
+function parallax() {
+  const imgs = $$('.art img');
+  if (artCtx || reduce.matches || !imgs.length) return;
+  artCtx = gsap.context(() => imgs.forEach((img) => gsap.fromTo(img, { yPercent: -3.5 }, { yPercent: 3.5, ease: 'none', scrollTrigger: { trigger: img.closest('section'), start: 'top bottom', end: 'bottom top', scrub: true } })));
+}
+function unparallax() { if (artCtx) artCtx.revert(); artCtx = null; }
 
 // Dot grid behind the hero. Dots near the pointer light up and lean away from it.
 function grid(canvas) {
@@ -152,10 +163,9 @@ function pointer() {
 }
 
 export function initFx() {
-  // headings arrive word by word; the hero headline also gets letters so they can react to the pointer
-  // (with motion reduced the words are still wrapped, and CSS holds them in place)
-  $$('.hero h1').forEach((el) => split(el, true));
-  $$('.pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1').forEach((el) => { if (!el.closest('[data-agent]')) split(el, false); });
+  initScroll();
+  if (!reduce.matches) { splitHeadings(); parallax(); }
+  reduce.addEventListener('change', () => { if (reduce.matches) { revertHeadings(); unparallax(); } else { splitHeadings(); parallax(); } });
 
   // reveal on scroll, staggered inside each group
   const groups = ['.hero-copy > *', '.fig-wrap', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.stat', '.nfig', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-word', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];

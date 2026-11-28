@@ -243,9 +243,7 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .reduce-motion.fx .road li::before { transform: none; }
 
 /* ---------- words that arrive ---------- */
-.w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .08em .02em .16em; margin: -.08em -.02em -.16em; }
-.wi { display: inline-block; transform: translateY(112%) rotate(5deg); transform-origin: 0 100%; }
-.in .wi, .in.is-split .wi { transform: none; transition: transform 1s var(--ease); transition-delay: calc(var(--w, 0) * 60ms + var(--i, 0) * 60ms); }
+.w { display: inline-block; } /* SplitText words and letters (fx.js); their start state is set by GSAP, so nothing is hidden without JS */
 .c { display: inline-block; transition: transform .35s var(--ease), color .35s; }
 /* hiding is instant; only the arrival is animated */
 .fx [data-reveal] { opacity: 0; transform: translateY(26px); filter: blur(10px); }
@@ -292,7 +290,7 @@ html:not(.js) .dock { display: none; }
 .fx .hero::before { transform: translateY(calc(var(--sy, 0) * .2px)); }
 
 /* "Reduce motion" in the dock */
-.reduce-motion .wi { transform: none; } .reduce-motion.fx [data-reveal] { opacity: 1; transform: none; filter: none; }
+.reduce-motion.fx [data-reveal] { opacity: 1; transform: none; filter: none; }
 .reduce-motion .sec::before, .reduce-motion .ticker::before, .reduce-motion .scrolly::before { transform: scaleX(1); }
 .reduce-motion .nav-in > * { animation: none; } .reduce-motion .aura, .reduce-motion .cursor { display: none; }
 .reduce-motion.fx .hero-bg, .reduce-motion.fx .hero::before { transform: none; }

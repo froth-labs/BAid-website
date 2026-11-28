@@ -77,6 +77,28 @@ function standaloneSvg(lg, { top, e1, e2, bg }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="BAiD">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}<g fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${g(ECHO_STEP * 2, e2)}${g(ECHO_STEP, e1)}${g(0, top)}</g></svg>\n`;
 }
 
+// ---------- background art ----------
+// For each slot, src/assets/media/<id>.avif and .webp (made by tools/media.mjs from media-raw/) turn on a decorative
+// layer behind that section. Without the files nothing renders. <id>-2800.* are the wide variants for srcset.
+export const ART_IDS = ['hero-bg', 'problem', 'guard', 'bg-next', 'bg-numbers', 'bg-waitlist'];
+async function artSlots(out) {
+  const dir = path.join(ROOT, 'src/assets/media'), art = {};
+  for (const id of ART_IDS) {
+    const files = [];
+    const { default: sharp } = await import('sharp');
+    for (const ext of ['avif', 'webp']) for (const suffix of ['', '-2800']) {
+      const f = path.join(dir, `${id}${suffix}.${ext}`);
+      if (fs.existsSync(f)) files.push({ name: `${id}${suffix}.${ext}`, ext, w: (await sharp(f).metadata()).width });
+    }
+    if (!files.some((f) => f.ext === 'avif' && f.name === `${id}.avif`) || !files.some((f) => f.name === `${id}.webp`)) continue;
+    const m = await sharp(path.join(dir, `${id}.webp`)).metadata();
+    fs.mkdirSync(path.join(out, 'assets/media'), { recursive: true });
+    for (const f of files) fs.copyFileSync(path.join(dir, f.name), path.join(out, 'assets/media', f.name));
+    art[id] = { files, w: m.width, h: m.height };
+  }
+  return art;
+}
+
 // ---------- build ----------
 export async function build(opts = {}) {
   const config = JSON.parse(read('site.config.json'));
@@ -166,7 +188,8 @@ export async function build(opts = {}) {
   // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
   for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); }
-  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+  const art = await artSlots(out);
+  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, art, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
   // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {
@@ -241,6 +264,7 @@ export async function build(opts = {}) {
     '/assets/js/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/img/*', '  Cache-Control: public, max-age=86400', '',
+    '/assets/media/*', '  Cache-Control: public, max-age=86400', '',
     '/assets/brand/*', '  Cache-Control: public, max-age=86400', '',
     '/og/*', '  Cache-Control: public, max-age=86400', '',
     '/_og/*', '  X-Robots-Tag: noindex', '',
