@@ -160,6 +160,21 @@ BAiD will reach agents as an MCP server with two tools. This is a preview: it is
 }
 ```
 
+### Stale writes
+
+Preview, may change. `remember` also reports writes Guard flagged because they were made from an outdated view.
+
+```json
+{
+  "ok": true,
+  "stale_writes": [
+    { "entity": "customer:acme", "seen": 41, "latest": 44, "by": "session-b" }
+  ]
+}
+```
+
+In protect mode a stale write is refused with `409 stale_write` and the same list. The agent reads the entity again, then writes on top of the latest version.
+
 ### MCP config
 
 ```json
@@ -181,39 +196,39 @@ The full description for agents, with when to use BAiD and when not to, is on th
 
 ### A good fit
 
-- **Several lookups per task.** The agent looks things up more than once, with a model call between lookups.
-- **Memory in a separate store.** A graph database, a vector store or object storage, reached over the network.
-- **Someone is waiting.** A person or another system needs the answer, so seconds matter.
+- **Several agents, one memory.** More than one agent or session writes to the same store.
+- **Long tasks.** Agents read, think for a while, then write.
+- **Records that change.** Customers, tickets, plans, facts that get corrected.
 
 ### Not a fit
 
-- **No think time.** If lookups run back to back with no model call in between, there is no gap to work in.
-- **Write-heavy workloads.** If memory changes more often than it is read, there is little worth having ready.
-- **In-process memory.** If the agent's memory already lives inside its own process, the wait is already close to zero.
+- **One agent.** If only one session writes, there is nobody to overwrite.
+- **Append-only logs.** If nothing is ever updated, nothing can be written over.
+- **Writes that skip BAiD.** Guard only sees writes that go through it.
 :::
 
 ::: roadmap id=open label="Open source"
 ## Built in the open, in this order.
 
 <!-- teaser -->
-BAiD is open source, and the code is public from the start. It is early: nothing runs yet. The build log and X are where the progress shows.
+BAiD is open source, and the code is public from the start. It is early. Guard's report mode is built and in review; there is no install command yet. The build log and X are where the progress shows.
 
-1. **Now: building the core.** The layer itself, in the open. Nothing to install yet.
-2. **Next: first users.** People from the waitlist try it on their own agents and tell us where it breaks.
-3. **Then: first release.** Docs and an install command, on the same day.
+1. **Now: report mode.** Guard flags writes made from an outdated view. Built, in review in the open repo.
+2. **Next: your store.** Postgres and the LangGraph store, so Guard runs where teams already keep memory.
+3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
 
 [View on GitHub]({{launch.repo}}) [Follow {{x.handle}} on X]({{x.url}})
 <!-- /teaser -->
 <!-- launch -->
-BAiD is open source. Read the code, run it, and tell us where it breaks.
+BAiD Guard is open source. Read the code, run it, and tell us where it breaks.
 
 ```sh
 git clone {{launch.repo}}
 ```
 
-1. **Done: public release.** Source code, docs and an install command.
-2. **Now: your traces.** We are tuning BAiD against the agents people run it on.
-3. **Next: published measurements.** Numbers, with the method, when we have them.
+1. **Now: report mode.** Guard flags writes made from an outdated view. Built, and the code is in the repo.
+2. **Next: your store.** Postgres and the LangGraph store, so Guard runs where teams already keep memory.
+3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
 
 [View on GitHub]({{launch.repo}}) [Follow {{x.handle}} on X]({{x.url}})
 <!-- /launch -->
@@ -235,7 +250,11 @@ BAiD is built by Froth Labs, a small team that would rather show a trace than a 
 
 ### What is BAiD?
 
-A layer that sits between an AI agent and its memory, so the agent spends less of each task waiting.
+A layer between AI agents and the memory they share. It catches agents writing over each other's changes.
+
+### Does it block my writes?
+
+Only if you turn on protect mode. By default it reports and lets every write through.
 
 ### Does it replace my database?
 
@@ -244,7 +263,7 @@ No. BAiD sits in front of the stores you already use. Nothing is migrated.
 ### Can I use it today?
 
 <!-- teaser -->
-Not yet. The code is public but does not run yet. Join the waitlist and we will write when there is something to run.
+Not yet. The code is public and report mode is in review. There is no install command or hosted version. Join the waitlist.
 <!-- /teaser -->
 <!-- launch -->
 Yes. Install it with `{{launch.install}}` and follow the [docs]({{launch.docs}}).
@@ -252,12 +271,20 @@ Yes. Install it with `{{launch.install}}` and follow the [docs]({{launch.docs}})
 
 ### Do you have benchmarks?
 
-Not yet. Every timing on this page is illustrative. We will publish measurements, and how we took them, when we have them.
+Only our own synthetic demo, on a laptop: 50 agents, 10 updates each, 5 tasks. It is in the numbers section, with the cost. We have no customer results.
+
+### Is BAiD a load balancer?
+
+Not today. Guard comes first. Next, BAiD routes each agent's memory reads by what its team already holds, the way llm-d routes model requests by what each GPU has cached. That part is in design.
+
+### What happens if BAiD fails?
+
+Writes go straight to your database. Guard can miss a stale write; it never blocks a good one because it failed.
 
 ### Is it open source?
 
 <!-- teaser -->
-Yes. The code is at [{{launch.repo}}]({{launch.repo}}). It is early, and nothing runs yet.
+Yes. The code is at [{{launch.repo}}]({{launch.repo}}). Report mode is built and in review.
 <!-- /teaser -->
 <!-- launch -->
 Yes. The code is at [{{launch.repo}}]({{launch.repo}}).
@@ -270,9 +297,9 @@ Read [/llms.txt](/llms.txt) for the short version, or [/agents.md](/agents.md) f
 
 <!-- teaser -->
 ::: waitlist id=waitlist label="Waitlist"
-## Hear about it when there is something to run.
+## Find out what your agents are overwriting.
 
-Leave an email. We will write when BAiD is ready to try, and not before.
+Leave an email. We will write when Guard runs on your store, and not before.
 
 Agents can join on their human's behalf. The endpoint and its fields are on the [agents page](/agents#waitlist).
 :::

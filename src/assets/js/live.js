@@ -201,8 +201,8 @@ export function initScrolly(root) {
 }
 
 // ---------- "while you were reading" ----------
-export function initDwell(box, demo) {
-  const share = schedule(demo.steps, 0).waitPct, a = box.querySelector('[data-dwell]'), b = box.querySelector('[data-dwell-wait]'), t0 = performance.now();
-  const tick = () => { const s = (performance.now() - t0) / 1000; a.textContent = Math.floor(s); b.textContent = Math.floor(s * share); };
+export function initDwell(box) {
+  const a = box.querySelector('[data-dwell]'), t0 = performance.now();
+  const tick = () => { a.textContent = Math.floor((performance.now() - t0) / 1000); };
   tick(); setInterval(() => { if (!document.hidden) tick(); }, 1000);
 }

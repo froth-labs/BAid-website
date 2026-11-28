@@ -456,7 +456,7 @@ ${html}
 <footer class="foot"><div class="foot-rule" aria-hidden="true"></div><div class="wrap"><div class="foot-frame">
   <div class="foot-word" data-follow aria-hidden="true"><span>${esc(config.name)}</span></div>
   <p class="foot-mission mono">Agents should never erase each other’s work.</p>
-  <p class="foot-dwell mono" data-dwell-box>You have been on this page for <b data-dwell>0</b> s. An agent like the one in our example would have stood still for <b class="c-wait" data-dwell-wait>0</b> s of it. <span>Illustrative.</span></p>
+  <p class="foot-dwell mono" data-dwell-box>You have been on this page for <b data-dwell>0</b> s. In our own demo, ${ctx.demo.numbers.agents} agents lost <b class="c-wait">${ctx.demo.numbers.lost}</b> of ${ctx.demo.numbers.total} updates and nothing reported it. <span>Synthetic demo, on a laptop.</span></p>
   <div class="foot-grid">
     <div class="foot-brand">
       <a class="brand" href="/" aria-label="${esc(config.name)} home">${markSvg(lg)}<span>${esc(config.name)}</span></a>
