@@ -367,3 +367,12 @@ html:not(.js) .g-state { display: none; } /* it narrates the clock; without one,
 /* ---------- unslop pass ---------- */
 /* glow washes are off (owner's decision): no tinted radial light behind the hero or page heads */
 .hero::before, .pagehead::before, .sec--cta::before { background: none; }
+
+/* ---------- contrast (WCAG 2.2 AA, 1.4.3) ---------- */
+/* Scroll chapters that are not playing stay readable (muted text, 4.5:1+); the playing one is
+   marked by full ink and its number, not by fading the others out. Phones keep their one-at-a-time stack. */
+@media (min-width: 981px) {
+  .scrolly.is-live .chapters li { opacity: 1; }
+  .scrolly.is-live .chapters li:not(.is-on), .scrolly.is-live .chapters li:not(.is-on) strong:first-child { color: var(--muted); }
+}
+.foot-dwell span { opacity: 1; }
