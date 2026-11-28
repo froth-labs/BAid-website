@@ -150,6 +150,26 @@ and in protect mode `409 stale_write` with the same list. (Field names match TG1
 
 Change the line "It is early: nothing runs yet." to "It is early. Guard's report mode is built and in review; there is no install command yet."
 
+### Next: smart reads for agent teams (new section, after "What we are building")
+
+Owner's IP (2026-11-28): llm-d-style smart load balancing, applied to memory for teams of agents. Source: `~/Documents/graphcache_outreach/FINAL_DESIGN.md` §3b. Status there: **design**. Show it as what comes after Guard, labelled "In design". No numbers: the design doc's figures (token savings, cost) are targets, not measurements. Avoid the teaser-leak words (prefetch, predict, across users).
+
+```
+::: section id=next label="Next"
+## Route memory the way llm-d routes inference.
+
+llm-d made the inference router aware of what each GPU already holds. BAiD does the same for a team of agents: every read is routed by what the team already has, so the same memory is not fetched, sent or paid for twice. In design, after Guard.
+
+- **Team working set.** When a team starts a task, its shared memory is loaded once, in one place, and every agent's reads go there.
+- **Only what is new.** Each agent gets what it does not already have in its context, not the same memory again.
+- **One search, not six.** If a teammate is already fetching the same thing, the next agent waits for that answer instead of asking again.
+- **Fresh team state.** A read sees teammates' latest writes, and says so when a teammate is mid-write on the same record. This is where Guard comes from.
+:::
+```
+
+Roadmap "Then" step becomes: `**Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.`
+FAQ addition: **Is BAiD a load balancer?** Not today. Guard comes first. Next, BAiD routes each agent's memory reads by what its team already holds, the way llm-d routes model requests by what each GPU has cached. That part is in design.
+
 ### FAQ
 
 - **What is BAiD?** A layer between AI agents and their shared memory that catches agents writing over each other's changes.
