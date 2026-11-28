@@ -12,7 +12,7 @@
   -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
 }
 .chat-panel, .menu-panel, .dock .seg { background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.node--baid, .plan--main { background: linear-gradient(180deg, var(--tint-wait), transparent 55%), var(--surface); border-color: var(--accent); }
+.node--baid, .plan--main { background: var(--surface); border-color: var(--accent); } /* flat: the hairline carries the signal, no colour wash */
 
 /* figure frames: the label sits in the top rule, like a technical paper */
 [data-fig] { position: relative; border: 1px solid var(--line-2); }
