@@ -71,7 +71,7 @@ $$('[data-waitlist]').forEach((form) => {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'Something went wrong.');
       form.classList.add('is-done'); say('You are on the list. We will write when there is something to run.', 'is-ok');
-    } catch (err) { btn.disabled = false; say(`${err.message} Please try again.`, 'is-err'); }
+    } catch (err) { btn.disabled = false; say(/try again/i.test(err.message) ? err.message : `${err.message} Please try again.`, 'is-err'); }
   });
 });
 if (new URLSearchParams(location.search).get('joined')) {

@@ -10,7 +10,7 @@ import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-g
 import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
 import { fieldTiles } from './field.mjs';
 import { CSP, BASE_HEADERS } from './headers.mjs';
-import { WAITLIST_FIELDS } from './waitlist-schema.mjs';
+import { WAITLIST_FIELDS, WAITLIST_PATH } from './waitlist-schema.mjs';
 import * as T from './templates.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -111,7 +111,7 @@ export async function build(opts = {}) {
     stories: stories.map((st) => `- **${st.name}.** ${st.line} Memory: ${st.memory}. In this example the task takes ${fmt(st.before.total)} ${u} with memory behind (${Math.round(st.before.waitPct * 100)}% waiting) and ${fmt(st.after.total)} ${u} with memory ahead (${Math.round(st.after.waitPct * 100)}% waiting).`).join('\n'),
     name: config.name, siteUrl: site, mode, status: config.status[mode],
     'x.url': config.contact.x, 'x.handle': config.contact.xHandle,
-    'waitlist.url': new URL(config.waitlist.endpoint, site + '/').href,
+    'waitlist.url': new URL(WAITLIST_PATH, site + '/').href,
     'waitlist.fieldsTable': ['| Field | Type | Required | Notes |', '| --- | --- | --- | --- |', ...WAITLIST_FIELDS.map((f) => `| \`${f.name}\` | ${f.type} | ${f.required ? 'yes' : 'no'} | ${f.notes} |`)].join('\n'),
     'launch.repo': config.launch.repo, 'launch.docs': config.launch.docs, 'launch.install': config.launch.install,
     'demo.steps': String(demo.steps.length), 'demo.label': demo.label, 'demo.table': demoTable,

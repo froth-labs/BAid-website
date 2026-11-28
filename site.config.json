@@ -25,10 +25,6 @@
     "_email": "PLACEHOLDER. Leave empty to omit. If set, it appears in agent.json and the footer."
   },
 
-  "waitlist": {
-    "endpoint": "/api/subscribe",
-    "_endpoint": "On Cloudflare Pages this is functions/api/subscribe.js (D1). Locally, server.mjs answers it and writes data/waitlist.jsonl."
-  },
 
   "launch": {
     "_note": "repo is real and is linked in both modes. docs and install are only shown in launch mode; install is still a PLACEHOLDER.",

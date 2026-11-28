@@ -9,7 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { waitlistInfo, parseWaitlist } from './src/waitlist-schema.mjs';
+import { waitlistInfo, parseWaitlist, WAITLIST_PATH } from './src/waitlist-schema.mjs';
 import { CSP, BASE_HEADERS, wantsMarkdown } from './src/headers.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -69,7 +69,7 @@ function resolve(urlPath, accept) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/subscribe' || url.pathname === '/api/waitlist') return waitlist(req, res); // /api/subscribe is the real one (functions/api/subscribe.js on Cloudflare)
+  if (url.pathname === WAITLIST_PATH) return waitlist(req, res); // functions/api/subscribe.js on Cloudflare
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   let hit; try { hit = resolve(url.pathname, req.headers.accept); } catch { hit = null; }
   if (!hit) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found. Start at / or /llms.txt\n'); }

@@ -63,7 +63,7 @@ Headless Chrome is occasionally flaky here (navigation timeouts). If a run fails
 
 ## Still placeholder
 
-- `wrangler.toml` has `REPLACE_WITH_D1_DATABASE_ID` until the owner creates the D1 database (README, "Deploy on Cloudflare Pages"). Until then the deployed waitlist answers 503.
+- Production `/api/subscribe` has no rate limit in code; add a Cloudflare rate-limiting rule (README, "Deploy on Cloudflare Pages").
 - After changing `siteUrl` or page titles, run `npm run og` (needs both servers running).
 - Build log entries in `content/log/` link to the X profile, not real posts.
 - `launch.docs` (the repo README), `launch.install` and the `baid mcp` sample command are guesses. `launch.repo` is real.

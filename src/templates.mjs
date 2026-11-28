@@ -1,6 +1,7 @@
 // HTML renderings of the content blocks. The Markdown rendering lives in build.mjs (toMarkdown).
 import { Marked } from 'marked';
 import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
+import { WAITLIST_PATH } from './waitlist-schema.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -65,7 +66,7 @@ function renderBlocks(page, ctx) {
   let n = 0; let formId = 0;
   const label = (b) => (b.attrs.label ? `<p class="label mono"><span>${String(++n).padStart(2, '0')}</span><span class="sr">${esc(b.attrs.label)}</span><span aria-hidden="true" data-scramble>${esc(b.attrs.label)}</span></p>` : '');
   const buttons = (t) => `<p class="actions">${t.tokens.filter((x) => x.type === 'link').map((l, i) => `<a class="btn${i ? ' btn--quiet' : ''}" href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' rel="noopener"' : ''}>${inline(l.tokens)}</a>`).join('')}</p>`;
-  const form = (big) => { const id = `wl-email-${++formId}`; return `<form class="wl${big ? ' wl--big' : ''}" data-waitlist action="${esc(ctx.config.waitlist.endpoint)}" method="post">
+  const form = (big) => { const id = `wl-email-${++formId}`; return `<form class="wl${big ? ' wl--big' : ''}" data-waitlist action="${WAITLIST_PATH}" method="post">
       <label class="sr" for="${id}">Email address</label>
       <input id="${id}" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@company.com" required>
       <input class="hp" type="text" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -357,13 +358,13 @@ ${introCurtain(lg)}
     <a class="gh" href="${esc(config.launch.repo)}" rel="noopener" aria-label="Star BAiD on GitHub">${ICON_STAR}<span>Star</span><span class="gh-tag mono">GitHub</span></a>
     <button type="button" class="tool" data-theme-toggle aria-label="Switch colour theme" title="Switch colour theme">${ICON_THEME}</button>
     <a class="nav-login" href="/login"${p.slug === 'login' ? ' aria-current="page"' : ''}>Log in</a>
-    ${launch ? `<a class="btn btn--sm" href="/#install">Get started</a>` : `<a class="btn btn--sm" href="/#waitlist">Sign up</a>`}
+    ${launch ? `<a class="btn btn--sm" href="/#install">Get started</a>` : `<a class="btn btn--sm" href="/#waitlist">Join waitlist</a>`}
     <button type="button" class="tool nav-burger" data-sheet-open aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="M2 5.5h14M2 12.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   </div>
 </div></header>
 <div class="sheet" id="sheet" hidden><nav class="wrap" aria-label="All pages">
   ${[['/#approach', 'Architecture'], ['/docs', 'Docs'], ['/pricing', 'Pricing'], ['/agents', 'For agents'], ['/#stories', 'Stories'], ['/company#log', 'Build log'], ['/#faq', 'Questions'], ['/company', 'Company'], [config.launch.repo, 'Star on GitHub'], ['/login', 'Log in']].map(([h, t], i) => `<a href="${esc(h)}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('')}
-  ${launch ? `<a class="btn" href="/#install">Get started</a>` : `<a class="btn" href="/#waitlist">Sign up</a>`}
+  ${launch ? `<a class="btn" href="/#install">Get started</a>` : `<a class="btn" href="/#waitlist">Join waitlist</a>`}
 </nav></div>
 
 <main id="main" data-human>

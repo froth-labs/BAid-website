@@ -6,7 +6,8 @@
     "build": "node src/build.mjs",
     "start": "node server.mjs",
     "og": "node tools/og.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "test": "node --test"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
