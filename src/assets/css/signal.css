@@ -376,3 +376,17 @@ html:not(.js) .g-state { display: none; } /* it narrates the clock; without one,
   .scrolly.is-live .chapters li:not(.is-on), .scrolly.is-live .chapters li:not(.is-on) strong:first-child { color: var(--muted); }
 }
 .foot-dwell span { opacity: 1; }
+
+/* ---------- type: Clash Display for headlines (owner's choice, 2026-11-28) ---------- */
+/* Geist stays for body text and Geist Mono for labels. The fallback is metric-matched so swapping in the
+   webfont does not shift the layout (CLS). */
+@font-face { font-family: "Clash Display"; src: url("/assets/fonts/ClashDisplay-Variable.woff2") format("woff2"); font-weight: 200 700; font-display: swap; }
+@font-face { font-family: "Clash Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%; }
+:root { --display: "Clash Display", "Clash Fallback", var(--sans); }
+h1, h2, .hero h1, .pagehead h1, .doc h1, .cta h2, .stat-n, .plan-price, .foot-word span {
+  font-family: var(--display); font-weight: 500; letter-spacing: -.005em; word-spacing: .04em;
+}
+.hero h1 { font-size: clamp(2.6rem, 4.6vw, 4.2rem); line-height: .98; }
+h2 { line-height: 1.02; }
+/* small headings stay in the interface face */
+.doc-aside h2, .foot h2, .plan-name, h3 { font-family: var(--sans); }

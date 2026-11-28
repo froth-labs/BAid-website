@@ -148,6 +148,9 @@ export async function build(opts = {}) {
   for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
     fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
   fs.copyFileSync(path.join(ROOT, 'node_modules/geist/LICENSE.txt'), path.join(out, 'assets/fonts/LICENSE.txt'));
+  // Clash Display (Fontshare, ITF Free Font License: self-hosting on our own site is allowed; the file must not be
+  // modified, subset or converted, and must not be put anywhere public for others to download, e.g. a public repo).
+  for (const f of ['ClashDisplay-Variable.woff2', 'ClashDisplay-LICENSE.txt']) fs.copyFileSync(path.join(ROOT, 'src/assets/fonts', f), path.join(out, 'assets/fonts', f));
 
   // brand SVGs (traced from brand/*.png), also saved next to the PNG sources
   const svgs = {

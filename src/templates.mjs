@@ -391,6 +391,7 @@ ${hasOg ? `<meta property="og:image" content="${site}/og/${p.slug}.png">
 <meta name="twitter:site" content="${esc(config.contact.xHandle)}">
 <meta name="twitter:image" content="${site}/og/${p.slug}.png">` : ''}
 <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/ClashDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ctx.assets.css}">
 <script>${THEME_JS}</script>
 ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
