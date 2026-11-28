@@ -410,7 +410,7 @@ ${html}
 
 <footer class="foot"><div class="foot-rule" aria-hidden="true"></div><div class="wrap"><div class="foot-frame">
   <div class="foot-word" data-follow aria-hidden="true"><span>${esc(config.name)}</span></div>
-  <p class="foot-mission mono">Agents should never wait on their own memory.</p>
+  <p class="foot-mission mono">Agents should never erase each other’s work.</p>
   <p class="foot-dwell mono" data-dwell-box>You have been on this page for <b data-dwell>0</b> s. An agent like the one in our example would have stood still for <b class="c-wait" data-dwell-wait>0</b> s of it. <span>Illustrative.</span></p>
   <div class="foot-grid">
     <div class="foot-brand">
@@ -451,7 +451,7 @@ ${html}
 
 // Page that tools/og.mjs screenshots at 1200 x 630. The mark is a canvas render of the 3D logo.
 export function ogPage(ctx) {
-  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'Agents should never wait on their own memory.' : p.meta.og || p.meta.nav }]));
+  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'Guard catches agents overwriting each other.' : p.meta.og || p.meta.nav }]));
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>OG</title>
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
 <style>html,body{margin:0;width:1200px;height:630px;overflow:hidden}body{display:grid;grid-template-columns:1fr 470px;align-items:center}
@@ -465,7 +465,7 @@ const cards = ${JSON.stringify(cards)}, q = new URLSearchParams(location.search)
 const parts = c.h1.split(/(?<=\\.)\\s+/); document.getElementById('h').innerHTML = parts.length > 1 ? parts[0] + ' <b>' + parts.slice(1).join(' ') + '</b>' : '<b>' + c.h1 + '</b>';
 document.getElementById('s').textContent = c.sub;
 const m = createMark(document.getElementById('c'), { dpr: 2, preserve: true });
-m.render({ lead: 0, pos: 0.18, live: 1, ahead: 0, tiltX: 0.0, tiltY: -0.32 });
+m.render({ pos: 0, live: 0, done: true, tiltX: 0.0, tiltY: -0.32, echo: [{ at: 1, base: 1, fade: 0.35 }, { at: -0.5, base: 2, tint: 1 }], top: { at: 0 } }); // the stale write has overtaken the mark
 await document.fonts.ready; window.__ogReady = true;
 </script></body></html>`;
 }
