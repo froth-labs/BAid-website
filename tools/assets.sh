@@ -6,7 +6,7 @@
 #   tools/assets.sh hero-bg story-support   # just these
 #   tools/assets.sh list            # names and where each one goes
 #   tools/assets.sh prompts         # every prompt, to paste into a free tool (Google AI Studio for Nano Banana)
-#   tools/assets.sh free            # free and local: FLUX.1 schnell via mflux (see below)
+#   tools/assets.sh free            # free and local via mflux: Z-Image Turbo by default, FLUX.1 schnell optional (see below)
 #
 # Needs: `higgsfield` logged in with credits (`higgsfield auth login`), python3.
 # Output: media-raw/<name>.<ext> (git-ignored). Tell Claude when they are saved; it compresses
@@ -57,10 +57,13 @@ run() {
   echo "  saved $OUT/$name.$ext"
 }
 
-# Free, local: FLUX.1 [schnell] (Apache-2.0, commercial use OK) on Apple Silicon via mflux.
-#   one-time: uv tool install --python 3.12 mflux     (first run downloads ~24 GB of weights)
+# Free, local, on Apple Silicon via mflux. Both models are Apache-2.0 (commercial use OK).
+#   one-time: uv tool install --python 3.12 mflux     (the first run downloads the model weights)
 #   tools/assets.sh free             every image asset (videos are skipped: render those with Claude)
-#   tools/assets.sh free hero-bg     just one; FREE_STEPS=6 FREE_SEED=7 to vary
+#   tools/assets.sh free hero-bg     just one; FREE_SEED=7 for another take, FREE_STEPS to change steps
+# FREE_MODEL=zimage (default): Z-Image Turbo (Tongyi-MAI), no account needed.
+# FREE_MODEL=flux: FLUX.1 schnell. Hugging Face gates it: make a free account, accept the licence at
+#   https://huggingface.co/black-forest-labs/FLUX.1-schnell, then run `hf auth login` once.
 size() { case "$1" in *21:9*) echo "1680 720";; *16:9*) echo "1344 768";; *4:3*) echo "1152 864";; *4:5*) echo "896 1120";; *) echo "1024 1024";; esac; }
 free() {
   local row=$1 name model flags prompt w h ref=()
@@ -68,8 +71,9 @@ free() {
   case "$model" in veo*|*video*) echo "skip $name (video: ask Claude to render it from the site's 3D mark)"; return;; esac
   read -r w h < <(size "$flags")
   [[ "$flags" == *--image* ]] && ref=(--image-path "$LOGO" --image-strength 0.35)
-  echo "→ $name (FLUX.1 schnell, ${w}x${h})"
-  mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}" --seed "${FREE_SEED:-42}" --width "$w" --height "$h" ${ref[@]+"${ref[@]}"} --prompt "$prompt" --output "$OUT/$name.png" || FAILED=$((FAILED+1))
+  echo "→ $name (${FREE_MODEL:-zimage}, ${w}x${h})"
+  local gen=(mflux-generate-z-image-turbo -q 4 --steps "${FREE_STEPS:-9}"); [ "${FREE_MODEL:-zimage}" = flux ] && gen=(mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}")
+  "${gen[@]}" --seed "${FREE_SEED:-42}" --width "$w" --height "$h" ${ref[@]+"${ref[@]}"} --prompt "$prompt" --output "$OUT/$name.png" || FAILED=$((FAILED+1))
 }
 
 FAILED=0
@@ -77,7 +81,7 @@ cmd=${1:-list}; shift || true
 case "$cmd" in
   list) for r in "${ASSETS[@]}"; do printf '%-15s %-16s %s\n' "$(field "$r" 1)" "$(field "$r" 2)" "$(field "$r" 5)"; done ;;
   prompts) for r in "${ASSETS[@]}"; do printf '\n## %s  (%s, %s)\n%s\n' "$(field "$r" 1)" "$(field "$r" 3)" "$(field "$r" 5)" "$(field "$r" 4)"; done ;;
-  free) command -v mflux-generate >/dev/null || { echo "install first: uv tool install --python 3.12 mflux"; exit 1; }
+  free) command -v mflux-generate-z-image-turbo >/dev/null || { echo "install first: uv tool install --python 3.12 mflux"; exit 1; }
         if [ $# -eq 0 ]; then for r in "${ASSETS[@]}"; do free "$r"; done
         else for want in "$@"; do hit=; for r in "${ASSETS[@]}"; do [ "$(field "$r" 1)" = "$want" ] && { free "$r"; hit=1; }; done; [ -n "$hit" ] || { echo "unknown asset: $want (see: tools/assets.sh list)"; FAILED=$((FAILED+1)); }; done; fi ;;
   cost) for r in "${ASSETS[@]}"; do run cost "$r"; done ;;
