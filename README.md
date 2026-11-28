@@ -40,6 +40,7 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 | Motion, colour, newer sections | `src/assets/css/fx.css` |
 | Nav, footer, chat launcher, inner pages, explainer | `src/assets/css/shell.css` |
 | Spacing, hero layout, pointer colours, motion limits (loaded last) | `src/assets/css/calm.css` |
+| Inline head scripts (hashed into the CSP) | `src/inline.mjs` |
 | The hero figure | `src/assets/js/demo.js` |
 | Scroll explainer, live trace, stories, code tabs | `src/assets/js/live.js` |
 | Reveals, pointer light, dot grid, count-ups | `src/assets/js/fx.js` |
@@ -108,7 +109,7 @@ What runs where:
 
 - `functions/api/subscribe.js`: `POST /api/subscribe`. Validates with `src/waitlist-schema.mjs` (shared with `server.mjs`), ignores the honeypot, stores each email once. A plain form post (JavaScript off) is redirected back to `/?joined=1#waitlist`. `GET` describes the fields, for agents.
 - `functions/_middleware.js`: runs only on page routes (`_routes.json`). Answers `Accept: text/markdown` with the page's `.md` twin and adds the `Link` header pointing to it.
-- `_headers`: security headers and CSP (`src/headers.mjs`, shared with `server.mjs`), and CORS on the files agents read.
+- `_headers`: security headers (CSP with script hashes, HSTS, Permissions-Policy, COOP; `src/headers.mjs`, shared with `server.mjs` and the middleware), `immutable` caching for the content-hashed `/assets/css` and `/assets/js` files, and CORS on the files agents read.
 - `404.html`: without it, Pages would answer unknown paths with the home page.
 
 Optional: add a Cloudflare rate-limiting rule on `/api/subscribe` (for example 20 requests per 10 minutes per IP) to match what `server.mjs` does locally.

@@ -2,6 +2,7 @@
 import { Marked } from 'marked';
 import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
 import { WAITLIST_PATH } from './waitlist-schema.mjs';
+import { THEME_JS } from './inline.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -234,12 +235,12 @@ function renderBlocks(page, ctx) {
     stories(b) {
       const { h, rest } = head(b, lex(b.body)), intro = rest.filter((t) => t.type === 'paragraph');
       const tabs = ctx.stories.map((st, i) => `<button type="button" role="tab" id="st-${st.id}" aria-controls="sp-${st.id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${esc(st.name)}<i class="story-prog" aria-hidden="true"></i></button>`).join('');
-      const panels = ctx.stories.map((st, i) => `<article class="story spot${i ? '' : ' is-on'}" role="tabpanel" id="sp-${st.id}" aria-labelledby="st-${st.id}"${i ? ' hidden' : ''}>
+      const panels = ctx.stories.map((st, i) => `<div class="story spot${i ? '' : ' is-on'}" role="tabpanel" id="sp-${st.id}" aria-labelledby="st-${st.id}"${i ? ' hidden' : ''}>
           <h3 class="story-name">${esc(st.name)}</h3><p class="story-line">${esc(st.line)}</p><p class="story-mem mono">example record: ${esc(st.record)}</p>
           <div class="sm-pair" data-fig="fig. 5 — illustrative">${storyTimeline(st, false)}${storyTimeline(st, true)}</div>
           <p class="st-out st-out--off"><span class="mono">without Guard</span>${esc(st.off)}</p>
           <p class="st-out st-out--on"><span class="mono">with Guard</span>${esc(st.on)}</p>
-        </article>`).join('');
+        </div>`).join('');
       return `<section class="sec sec--stories"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}<div class="story-tabs" role="tablist" aria-label="Scenarios" data-story-tabs>${tabs}</div></header><div class="sec-body story-panels" data-stories>${panels}</div></div></section>`;
     },
     code(b) {
@@ -406,8 +407,8 @@ ${hasOg ? `<meta property="og:image" content="${site}/og/${p.slug}.png">
 <meta name="twitter:site" content="${esc(config.contact.xHandle)}">
 <meta name="twitter:image" content="${site}/og/${p.slug}.png">` : ''}
 <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
-<script>(function(){var d=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}};d.dataset.theme=g('baid-theme')==='light'?'light':'dark';if(g('baid-view')==='agent')d.dataset.view='agent';if(g('baid-motion')==='reduce')d.classList.add('reduce-motion');d.classList.add('js');var s=function(){try{return sessionStorage.getItem('baid-intro')}catch(e){}},f=/[?&]intro\\b/.test(location.search);if(!d.classList.contains('reduce-motion')&&d.dataset.view!=='agent'&&(f||(!s()&&!location.hash&&!navigator.webdriver)))d.classList.add('intro')})()</script>
+<link rel="stylesheet" href="${ctx.assets.css}">
+<script>${THEME_JS}</script>
 ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 </head>
 <body>
@@ -427,7 +428,7 @@ ${introCurtain(lg)}
     <a href="/company"${p.slug === 'company' ? ' aria-current="page"' : ''}>Company</a>
   </nav>
   <div class="nav-tools">
-    <a class="gh" href="${esc(config.launch.repo)}" rel="noopener" aria-label="Star BAiD on GitHub">${ICON_STAR}<span>Star</span><span class="gh-tag mono">GitHub</span></a>
+    <a class="gh" href="${esc(config.launch.repo)}" rel="noopener" title="Star BAiD on GitHub">${ICON_STAR}<span>Star</span> <span class="gh-tag mono">GitHub</span></a>
     <button type="button" class="tool" data-theme-toggle aria-label="Switch colour theme" title="Switch colour theme">${ICON_THEME}</button>
     <a class="nav-login" href="/login"${p.slug === 'login' ? ' aria-current="page"' : ''}>Log in</a>
     ${launch ? `<a class="btn btn--sm" href="/#install">Get started</a>` : `<a class="btn btn--sm" href="/#waitlist">Join waitlist</a>`}
@@ -488,7 +489,7 @@ ${html}
 
 <script type="text/markdown" id="page-md">${p.md.replace(/<\/script/gi, '<\\/script')}</script>
 <script type="application/json" id="site-data">${json(data)}</script>
-<script type="module" src="/assets/js/app.js?v=${ctx.v.app}"></script>
+<script type="module" src="${ctx.assets.app}"></script>
 </body>
 </html>
 `;
@@ -498,19 +499,24 @@ ${html}
 export function ogPage(ctx) {
   const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'Guard catches agents overwriting each other.' : p.meta.og || p.meta.nav }]));
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>OG</title>
-<link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
+<link rel="stylesheet" href="${ctx.assets.css}">
 <style>html,body{margin:0;width:1200px;height:630px;overflow:hidden}body{display:grid;grid-template-columns:1fr 470px;align-items:center}
 .t{padding:0 0 0 72px}.t .brand{font-size:30px;gap:12px;margin-bottom:56px}.t .brand .mark{height:44px;width:auto}
 .t h1{font-size:68px;line-height:1.02;letter-spacing:-.04em;font-weight:560;margin:0 0 28px;color:var(--muted)}.t h1 b{color:var(--fg);font-weight:inherit;display:block}
 .t p{font:500 20px/1.3 var(--mono);color:var(--muted);margin:0;letter-spacing:.01em}canvas{width:470px;height:560px;margin-left:-40px}</style></head>
 <body><div class="t"><div class="brand">${markSvg(ctx.lg)}<span>${esc(ctx.config.name)}</span></div><h1 id="h"></h1><p id="s"></p></div><canvas id="c"></canvas>
-<script type="module">
-import { createMark } from '/assets/js/mark3d.bundle.js';
-const cards = ${JSON.stringify(cards)}, q = new URLSearchParams(location.search), c = cards[q.get('page')] || cards.index;
+<script type="application/json" id="og-cards">${JSON.stringify(cards).replace(/</g, '\\u003c')}</script>
+<script type="module" src="/_og/og.js"></script></body></html>`;
+}
+
+// Script for the OG page (an external file, so the CSP needs no inline hash).
+export function ogScript(ctx) {
+  return `import { createMark } from '${ctx.assets.mark}';
+const cards = JSON.parse(document.getElementById('og-cards').textContent), q = new URLSearchParams(location.search), c = cards[q.get('page')] || cards.index;
 const parts = c.h1.split(/(?<=\\.)\\s+/); document.getElementById('h').innerHTML = parts.length > 1 ? parts[0] + ' <b>' + parts.slice(1).join(' ') + '</b>' : '<b>' + c.h1 + '</b>';
 document.getElementById('s').textContent = c.sub;
 const m = createMark(document.getElementById('c'), { dpr: 2, preserve: true });
 m.render({ pos: 0, live: 0, done: true, tiltX: 0.0, tiltY: -0.32, echo: [{ at: 1, base: 1, fade: 0.35 }, { at: -0.5, base: 2, tint: 1 }], top: { at: 0 } }); // the stale write has overtaken the mark
 await document.fonts.ready; window.__ogReady = true;
-</script></body></html>`;
+`;
 }

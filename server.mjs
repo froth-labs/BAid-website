@@ -76,7 +76,7 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(hit.file), stat = fs.statSync(hit.file), etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
   const headers = {
     'Content-Type': TYPES[ext] || 'application/octet-stream', ETag: etag, ...BASE_HEADERS,
-    'Cache-Control': url.searchParams.has('v') || ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Cache-Control': /^\/assets\/(css|js|fonts)\//.test(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-cache',
   };
   if (hit.isPage) { headers.Vary = 'Accept'; headers.Link = `<${hit.route === '/' ? '/index' : hit.route}.md>; rel="alternate"; type="text/markdown"`; }
   if (ext === '.html') headers['Content-Security-Policy'] = CSP;

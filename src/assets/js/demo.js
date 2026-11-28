@@ -164,7 +164,8 @@ export function init(fig) {
     try {
       const probe = document.createElement('canvas');
       if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return;
-      const { createMark } = await import('./mark3d.bundle.js');
+      await new Promise((r) => ('requestIdleCallback' in window ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200))); // first paint and headline go first
+      const { createMark } = await import('../../mark3d.js');
       st.mark3d = createMark(canvas);
       new ResizeObserver(() => st.mark3d && st.mark3d.resize()).observe(stage);
       document.addEventListener('baid:theme', () => { if (st.mark3d) { st.mark3d.readColors(); paint(); } });

@@ -132,14 +132,25 @@ motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion
 
 // ---- motion and the live pieces (decoration: the page is complete without them) ----
 import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
-import('./live.js').then((L) => {
-  const run = (sel, fn) => { const el = $(sel); if (el) try { fn(el); } catch (e) { console.warn(sel, e); } };
-  run('[data-scrolly]', (el) => L.initScrolly(el, site.demo));
-  run('[data-console]', (el) => L.initConsole(el, site.demo));
-  run('[data-story-tabs]', (el) => L.initStories(el, $('[data-stories]')));
-  run('[data-codetabs]', (el) => L.initCodeTabs(el, copy));
-  run('[data-dwell-box]', (el) => L.initDwell(el, site.demo));
-}).catch((e) => console.warn('live pieces unavailable', e));
+// The live pieces are below the hero: start them when the browser is idle, or sooner when one is about to scroll into view.
+const liveSel = '[data-scrolly],[data-console],[data-story-tabs],[data-codetabs],[data-dwell-box]';
+let liveStarted = false;
+const startLive = () => {
+  if (liveStarted) return; liveStarted = true;
+  import('./live.js').then((L) => {
+    const run = (sel, fn) => { const el = $(sel); if (el) try { fn(el); } catch (e) { console.warn(sel, e); } };
+    run('[data-scrolly]', (el) => L.initScrolly(el, site.demo));
+    run('[data-console]', (el) => L.initConsole(el, site.demo));
+    run('[data-story-tabs]', (el) => L.initStories(el, $('[data-stories]')));
+    run('[data-codetabs]', (el) => L.initCodeTabs(el, copy));
+    run('[data-dwell-box]', (el) => L.initDwell(el, site.demo));
+  }).catch((e) => console.warn('live pieces unavailable', e));
+};
+if ($(liveSel)) {
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); startLive(); } }, { rootMargin: '800px 0px' }) : null;
+  if (io) document.querySelectorAll(liveSel).forEach((el) => io.observe(el));
+  if ('requestIdleCallback' in window) requestIdleCallback(startLive, { timeout: 2500 }); else setTimeout(startLive, 1200);
+}
 
 // ---- the figure ----
 if ($('[data-demo]')) import('./demo.js').then((m) => m.init($('[data-demo]'), site.demo));

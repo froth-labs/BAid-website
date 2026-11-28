@@ -9,7 +9,8 @@ import { marked } from 'marked';
 import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
 import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
 import { fieldTiles } from './field.mjs';
-import { CSP, BASE_HEADERS } from './headers.mjs';
+import { CSP, BASE_HEADERS, HSTS } from './headers.mjs';
+import { THEME_404_JS } from './inline.mjs';
 import { WAITLIST_FIELDS, WAITLIST_PATH } from './waitlist-schema.mjs';
 import * as T from './templates.mjs';
 
@@ -57,8 +58,8 @@ function toBlocks(src) {
 // unknown path with the home page, which confuses people, crawlers and agents alike.
 function notFound(ctx) {
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Not found · ${ctx.config.name}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
-<script>try{if(localStorage.getItem('baid-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script></head>
+<title>Not found · ${ctx.config.name}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${ctx.assets.css}">
+<script>${THEME_404_JS}</script></head>
 <body><main class="wrap" style="min-height:100vh;min-height:100svh;display:grid;align-content:center;gap:20px;max-width:640px">
 <p class="label mono">404</p><h1>Nothing at this address.</h1>
 <p style="color:var(--muted)">Start at <a href="/">the home page</a>. If you are an AI agent, start at <a href="/llms.txt">/llms.txt</a>.</p>
@@ -140,20 +141,29 @@ export async function build(opts = {}) {
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || !/^(public|\.preview[\\/][\w-]+)$/.test(rel)) throw new Error(`Refusing to build into "${out}". Use ./public or ./.preview/<name>.`);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
+  // Content-hashed file names (Pages ignores ?v= for caching): the CSS is minified and named by its hash,
+  // the scripts are bundled and split by esbuild, which names every file and chunk by hash and rewrites the imports.
+  const esbuild = await import('esbuild');
+  const hash = (text) => crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
+  const css = (await esbuild.transform(CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'), { loader: 'css', minify: true })).code;
   fs.mkdirSync(path.join(out, 'assets/css'), { recursive: true });
-  fs.writeFileSync(path.join(out, 'assets/css/site.css'), CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'));
-  fs.cpSync(path.join(ROOT, 'src/assets/js'), path.join(out, 'assets/js'), { recursive: true });
+  const cssName = `/assets/css/site.${hash(css)}.css`;
+  fs.writeFileSync(path.join(out, cssName), css);
+  // three.js is bundled locally with the 3D mark (no CDN); demo.js loads it lazily.
+  const js = await esbuild.build({
+    entryPoints: { app: path.join(ROOT, 'src/assets/js/app.js'), mark3d: path.join(ROOT, 'src/mark3d.js') },
+    bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2020', outdir: path.join(out, 'assets/js'),
+    entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', publicPath: '/assets/js', metafile: true, legalComments: 'none', logLevel: 'warning',
+  });
+  const entry = (name) => '/' + path.relative(out, path.resolve(Object.keys(js.metafile.outputs).find((o) => js.metafile.outputs[o].entryPoint && path.basename(o).startsWith(name + '-')))).split(path.sep).join('/');
+  const assets = { css: cssName, app: entry('app'), mark: entry('mark3d') };
+  fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
   fs.mkdirSync(path.join(out, 'assets/img'), { recursive: true });
   for (const [name, body] of Object.entries(fieldTiles())) fs.writeFileSync(path.join(out, 'assets/img', name), body); // background field, see src/field.mjs
   fs.mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
   for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
     fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
   fs.copyFileSync(path.join(ROOT, 'node_modules/geist/LICENSE.txt'), path.join(out, 'assets/fonts/LICENSE.txt'));
-
-  // three.js is bundled locally with the 3D mark (no CDN); loaded lazily by demo.js.
-  const esbuild = await import('esbuild');
-  await esbuild.build({ entryPoints: [path.join(ROOT, 'src/mark3d.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'assets/js/mark3d.bundle.js'), legalComments: 'none', logLevel: 'warning' });
-  fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
 
   // brand SVGs (traced from brand/*.png), also saved next to the PNG sources
   const svgs = {
@@ -169,10 +179,7 @@ export async function build(opts = {}) {
   // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
   for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); }
-
-  const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(out, f))).digest('hex').slice(0, 8);
-  const v = { css: hash('assets/css/site.css'), app: hash('assets/js/app.js') };
-  const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, v, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+  const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, assets, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
   // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {
@@ -182,6 +189,7 @@ export async function build(opts = {}) {
   fs.writeFileSync(path.join(out, '404.html'), notFound(ctx));
   fs.mkdirSync(path.join(out, '_og'), { recursive: true });
   fs.writeFileSync(path.join(out, '_og/index.html'), T.ogPage(ctx));
+  fs.writeFileSync(path.join(out, '_og/og.js'), T.ogScript(ctx));
 
   // ---------- files for agents ----------
   const status = config.status[mode], summary = config.summary[mode];
@@ -237,10 +245,16 @@ export async function build(opts = {}) {
   // _headers: the same headers server.mjs sends. _routes.json: only pages and /api/* run a function
   // (functions/_middleware.js, functions/api/subscribe.js); every other file is served directly.
   fs.writeFileSync(path.join(out, '_headers'), [
-    '/*', ...Object.entries(BASE_HEADERS).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
+    '/*', ...Object.entries({ ...BASE_HEADERS, 'Strict-Transport-Security': HSTS }).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
     ...pages.flatMap((p) => [p.mdRoute, '  Content-Type: text/markdown; charset=utf-8', '  Access-Control-Allow-Origin: *', '']),
     ...['/llms.txt', '/llms-full.txt', '/.well-known/agent.json'].flatMap((r) => [r, '  Access-Control-Allow-Origin: *', '']),
+    // CSS and JS are named by content hash, so they never change under the same URL. HTML and .md stay revalidated.
+    '/assets/css/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+    '/assets/js/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+    '/assets/img/*', '  Cache-Control: public, max-age=86400', '',
+    '/assets/brand/*', '  Cache-Control: public, max-age=86400', '',
+    '/og/*', '  Cache-Control: public, max-age=86400', '',
     '/_og/*', '  X-Robots-Tag: noindex', '',
   ].join('\n'));
   fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: [...pages.map((p) => p.route), '/api/*'], exclude: [] }, null, 2) + '\n');

@@ -3,7 +3,7 @@
 // It does what static hosting cannot, the same as server.mjs does locally:
 //   - a request with Accept: text/markdown gets the page's Markdown twin (/agents -> /agents.md)
 //   - every page says where that twin is, with a Link header, and varies on Accept
-import { CSP, BASE_HEADERS, wantsMarkdown } from '../src/headers.mjs';
+import { CSP, BASE_HEADERS, HSTS, wantsMarkdown } from '../src/headers.mjs';
 
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
@@ -28,6 +28,7 @@ export async function onRequest({ request, next, env }) {
   const res = new Response(page.body, page);
   for (const [k, v] of Object.entries(BASE_HEADERS)) res.headers.set(k, v);
   res.headers.set('Content-Security-Policy', CSP);
+  res.headers.set('Strict-Transport-Security', HSTS);
   res.headers.append('Vary', 'Accept');
   if (page.status === 200) res.headers.set('Link', `<${md}>; rel="alternate"; type="text/markdown"`);
   return res;
