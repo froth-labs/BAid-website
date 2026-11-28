@@ -8,13 +8,13 @@
   "_siteUrl": "The real origin. It is used in sitemap.xml, llms.txt, agent.json, JSON-LD and OG tags. After changing it, run npm run og.",
 
   "status": {
-    "teaser": "In development. The source is public; there is nothing to install yet.",
+    "teaser": "In development. The source is public. Report mode is built and in review; there is nothing to install yet.",
     "launch": "Released. Open source."
   },
 
   "summary": {
-    "teaser": "BAiD is a layer that sits between an AI agent and its memory, so the agent spends less of each task waiting. The agent's existing database stays as it is. BAiD is in development: the source is public, there is a waitlist, and there is nothing to install yet.",
-    "launch": "BAiD is an open-source Rust layer that sits between an AI agent and its memory. It predicts what the agent will need next, fetches it while the model is still thinking, shares what it fetched across users, and returns a context sized to a token budget. The agent's existing database stays as it is."
+    "teaser": "BAiD Guard sits between AI agents and the memory they share, and catches writes made from an outdated view: it reports them, or refuses them. Your database stays as it is. In development: the source is public, there is a waitlist, and there is nothing to install yet.",
+    "launch": "BAiD Guard is an open-source layer that sits between AI agents and the memory they share. It reports writes made from an outdated view, and in protect mode refuses them. Agents keep two calls, recall and remember. The database stays as it is."
   },
   "audience": "Engineers building AI agents, platform engineers, technical founders, and AI agents reading on their behalf.",
 

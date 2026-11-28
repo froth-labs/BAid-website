@@ -2,17 +2,17 @@
 slug: docs
 nav: Docs
 og: Docs preview
-title.teaser: "BAiD docs (preview)"
-title.launch: "BAiD docs"
-description.teaser: "What can be documented before release: the idea in plain terms, the two-tool interface agents will use, the waitlist API, and the files this site serves to agents."
-description.launch: "Install BAiD, connect your agent, and read how it fits between your agent and its memory."
+title.teaser: "BAiD Guard docs: shared memory for AI agents (preview)"
+title.launch: "BAiD Guard docs: shared memory for AI agents"
+description.teaser: "What is fixed before release: how Guard stops multi-agent overwrites in shared memory, the recall and remember tools, the stale_writes result, the waitlist API."
+description.launch: "Install BAiD Guard, connect your agents, and read how it reports or refuses writes made from an outdated view of shared memory."
 ---
 
 ::: doc
 <!-- teaser -->
 # Docs, before there is a release
 
-BAiD is not released, so there is nothing to install and no reference to read yet. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
+BAiD Guard is not released, so there is nothing to install and no reference to read yet. Report mode is built and in review. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
 <!-- /teaser -->
 <!-- launch -->
 # Docs
@@ -30,30 +30,29 @@ The source is at [{{launch.repo}}]({{launch.repo}}).
 
 ## The idea in four lines
 
-1. An agent alternates between thinking (a model call) and waiting (a lookup in its memory).
-2. The memory is usually a separate store: a graph database, a vector store, or files on object storage.
-3. BAiD sits between the agent and that store.
-4. Its job is to have the answer ready by the time the agent asks. The store is not replaced, migrated or modified.
+1. Several agents share one memory: a graph database, Postgres, a vector store, or files on object storage.
+2. One agent reads a record and thinks. Another changes it. The first writes back from its old view, and the change is gone. The database accepts both writes, so nothing reports it.
+3. BAiD Guard sits between the agents and that memory and records what each agent has seen.
+4. On each write it checks whether the agent saw the latest version. Report mode lets the write through and flags it. Protect mode refuses it. The store is not replaced, migrated or modified.
 
 ## Words we use
 
 | Word | Meaning here |
 | --- | --- |
-| Agent | A program that runs a task as a series of model calls and lookups. |
-| Memory | Whatever the agent looks things up in: a graph database, a vector store, object storage. |
-| Think time | The time a model call takes. The agent is busy. |
-| Wait | The time a lookup takes when the agent can do nothing else. This is what BAiD is built to remove. |
-| Behind | Memory answers after the agent asks. How agents run today. |
-| Ahead | Memory is ready before the agent asks. What BAiD is for. |
+| Agent | A program that runs a task as a series of model calls and memory reads and writes. |
+| Memory | What the agents share: a graph database, Postgres, a vector store, object storage. |
+| Stale write | A write made from a view that is older than the latest version of the same entity. |
+| Report mode | Guard lets every write through and returns the stale ones in `stale_writes`. Built, in review. |
+| Protect mode | Guard refuses a stale write with `409 stale_write`. The agent reads again and retries. Built. |
 
 ## The interface (preview)
 
-BAiD will reach agents as an MCP server with two tools. **This is a preview. It is not available yet and may change.**
+BAiD will reach agents as an MCP server. Agents keep two tools. **This is a preview. It is not available yet and may change.**
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `recall` | `query` (string), `token_budget` (integer) | Context relevant to the query, sized to fit the token budget. |
-| `remember` | `fact` (string) | Confirmation that the fact was stored. |
+| `remember` | `fact` (string) | Confirmation that the fact was stored, plus `stale_writes`: a list of writes made from an outdated view. |
 
 A `recall` call:
 
@@ -77,6 +76,19 @@ A `remember` call:
   }
 }
 ```
+
+What `remember` returns when a write was made from an outdated view. Each item has `entity`, `seen`, `latest` and `by`:
+
+```json
+{
+  "ok": true,
+  "stale_writes": [
+    { "entity": "customer:acme", "seen": 41, "latest": 44, "by": "session-b" }
+  ]
+}
+```
+
+In protect mode the write is refused with `409 stale_write` and the same list.
 
 Sample MCP client config, for when it ships:
 
@@ -118,15 +130,15 @@ A successful request returns HTTP 200 and `{"ok": true}`. A bad request returns 
 | `/<page>.md` | Any page as Markdown. Also returned for `Accept: text/markdown`. |
 | `/sitemap.xml` | Every HTML and Markdown route. |
 
-## When BAiD is the wrong tool
+## When BAiD Guard is the wrong tool
 
-- **No think time.** Lookups run back to back with no model call between them.
-- **Write-heavy workloads.** Memory changes more often than it is read.
-- **In-process memory.** The agent's memory already lives inside its own process.
+- **One agent.** If only one session writes, there is nobody to overwrite.
+- **Append-only logs.** If nothing is ever updated, nothing can be written over.
+- **Writes that skip BAiD.** Guard only sees writes that go through it.
 
 <!-- teaser -->
 ## What comes at launch
 
-Install steps, configuration, how BAiD works inside, and measurements with their method. None of that is published yet. The [build log](/company#log) is where progress shows first.
+Install steps, configuration, how BAiD works inside, and measurements with their method. None of that is published yet. The only numbers we have are from our own synthetic demo on a laptop (50 agents, 10 updates each, 5 tasks): report mode flagged all 482 lost updates and missed none; protect mode left 23 lost and 57 updates gave up after 10 retries. The [build log](/company#log) is where progress shows first.
 <!-- /teaser -->
 :::

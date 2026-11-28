@@ -184,8 +184,8 @@ export async function build(opts = {}) {
   const status = config.status[mode], summary = config.summary[mode];
   const llms = [
     `# ${config.name}`, '', `> ${summary}`, '',
-    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site. How BAiD works inside, the source code and install steps will be published at launch.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
-    'Facts to keep straight: BAiD has no customers, benchmarks, testimonials or star counts yet. Any number on the site is illustrative.', '',
+    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site for BAiD Guard. How it works inside and the install steps will be published at launch; the source code is public.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
+    'Facts to keep straight: BAiD has no customers, testimonials or star counts. The only measured numbers are from our own synthetic demo on a laptop (50 agents, 10 updates each, 5 tasks): report mode flagged all 482 lost updates; protect mode left 23 lost and 57 gave up after 10 retries. Report mode is built and in review; there is nothing to install yet.', '',
     '## Pages', '', ...pages.map((p) => `- [${p.meta.nav}](${site}${p.mdRoute}): ${p.meta.description}`), '',
     '## Machine-readable', '',
     `- [agent.json](${site}/.well-known/agent.json): name, description, status, mode, links and contact as JSON.`,
@@ -212,8 +212,8 @@ export async function build(opts = {}) {
     ...(mode === 'teaser' ? { waitlist: { endpoint: vars['waitlist.url'], method: 'POST', content_type: 'application/json', consent: "Submit only with your human's agreement, using their real email address.", fields: WAITLIST_FIELDS.map(({ name, type, required, notes }) => ({ name, type, required, notes: notes.replace(/`/g, '') })) } } : {}),
     interfaces: { mcp: { status: 'coming_soon', note: 'Preview. Not available yet and may change.', tools: [
       { name: 'recall', arguments: { query: 'string', token_budget: 'integer' }, returns: 'Context relevant to the query, sized to fit the token budget.' },
-      { name: 'remember', arguments: { fact: 'string' }, returns: 'Confirmation that the fact was stored.' }] } },
-    facts: { customers: 'none yet', benchmarks: 'none published', testimonials: 'none', numbers_on_site: 'illustrative, not measurements' },
+      { name: 'remember', arguments: { fact: 'string' }, returns: 'Confirmation that the fact was stored, plus stale_writes: a list of writes made from an outdated view, each with entity, seen, latest and by. In protect mode a stale write is refused with 409 stale_write.' }] } },
+    facts: { customers: 'none yet', testimonials: 'none', demo: 'The only measured numbers are from our own synthetic demo on a laptop: 50 agents x 10 updates on 5 tasks. Report mode: 482 of 500 updates lost, all 482 flagged, 0 missed. Protect mode: 23 lost, 57 updates gave up after 10 retries. Not a benchmark of your workload.', report_mode: 'built, in review (not merged)', install: 'nothing to install yet' },
     contact: { x: config.contact.x, x_handle: config.contact.xHandle, ...(config.contact.email ? { email: config.contact.email } : {}) },
     updated: ctx.today,
   };
