@@ -43,16 +43,16 @@ Designed for the memory agents already use: graph databases, vector stores, obje
 :::
 
 ::: explainer id=problem label="The problem"
-## The slow part is the part nobody traces.
+## The bug nobody logs.
 
-Model latency gets measured, tuned and argued about. The time an agent spends stopped, waiting for its own memory to answer, mostly does not.
+Teams of agents share memory so they can build on each other's work. The database accepts every write, so when one agent writes over another, nothing fails and nobody is told.
 
-1. **The model thinks.** It plans the next step. This is the part everyone measures.
-2. **Then the agent stops.** It asks its memory a question, and the question has to travel. Until the answer comes back, nothing happens.
-3. **Every step pays again.** Think, wait, think, wait. In this example {{demo.before.wait}} s of a {{demo.before.total}} s task is the agent standing still.
-4. **Unless memory is already there.** Bring the memory forward, ahead of the agent, and the stops close up. The same task takes {{demo.after.total}} s.
+1. **Agent A reads.** It loads a record and starts thinking.
+2. **Agent B changes it.** A teammate updates the same record a moment later.
+3. **Agent A writes back.** Its write is based on the old copy. B's change is gone.
+4. **Nobody notices.** The run finishes green. Days later someone asks why the agent forgot.
 
-On the page this plays as an animation while you scroll: an agent moves along a track, stops at each lookup while a request travels to a distant store and back, and then runs without stopping once the stores move up beside it. {{demo.label}}
+On the page this plays as an animation while you scroll: agent A reads a record and keeps a copy, agent B changes the record, A writes back from its old copy and B's change is struck out behind it, and the run ends with the log line "run: ok, 0 errors" while the lost change sits faded. It is an example, not a measurement.
 :::
 
 <!-- teaser -->

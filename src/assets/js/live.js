@@ -111,63 +111,80 @@ export function initCodeTabs(box, copy) {
 }
 
 // ---------- scroll-driven explainer ----------
-// One agent task drawn as a track. Scrolling plays four chapters: think, stop, repeat, memory ahead.
-export function initScrolly(root, demo) {
+// Two agents, one record. Four chapters, one thing moving at a time: A reads and keeps a copy,
+// B changes the record, A writes back from its old copy (orange), the run ends "ok" with the lost change faded.
+export function initScrolly(root) {
   const NS = 'http://www.w3.org/2000/svg', svg = root.querySelector('[data-scene]');
-  const el = (tag, attrs = {}, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
-  const steps = demo.steps, base = schedule(steps, 0), T0 = base.total, X0 = 70, X1 = 930, TY = 150, FAR = 500, NEAR = 268;
-  const X = (t) => X0 + (t / T0) * (X1 - X0);
-  const short = (s) => ({ 'graph database': 'graph db', 'vector store': 'vector store', 'object storage': 'object storage' }[s] || s);
+  const el = (tag, attrs = {}, parent = svg, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; parent.append(n); return n; };
+  const seg = (k, a, b) => smooth((k - a) / (b - a));
+  const put = (n, x, y, s = 1) => n.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${s === 1 ? '' : ` scale(${s.toFixed(3)} 1)`}`);
+  const show = (n, o, blur) => { n.style.opacity = o.toFixed(3); if (blur != null) n.style.filter = o >= 0.999 ? 'none' : `blur(${((1 - o) * blur).toFixed(1)}px)`; };
+  const RX = 300, RY = 245, RW = 340, RH = 110, VX = RX + RW - 22, RowY = RY + RH - 26, DX = 30, DY = 62;
+  const CX = 200, CY = 62, CW = 262, CH = 96, PX = 380;
 
-  el('line', { x1: X0, x2: X1, y1: TY, y2: TY, class: 'sc-rail' });
-  el('text', { x: X0, y: TY - 46, class: 'sc-label' }).textContent = 'agent';
-  const memLabel = el('text', { x: X0, y: FAR + 72, class: 'sc-label' }); memLabel.textContent = 'memory';
-  const back = el('g', { class: 'sc-back' }), backLine = el('line', { y1: TY, y2: TY, class: 'sc-backline' }, back), backText = el('text', { y: TY + 52, class: 'sc-label sc-backtext', 'text-anchor': 'middle' }, back);
-  const parts = steps.map((s) => {
-    const p = { wire: null };
-    if (s.wait > 0) { p.wire = el('line', { class: 'sc-wire' }); p.store = el('g', { class: 'sc-store' }); p.box = el('rect', { x: -98, y: -27, width: 196, height: 54, rx: 27 }, p.store); el('text', { y: 7, 'text-anchor': 'middle', class: 'sc-label' }, p.store).textContent = short(s.store); p.wait = el('line', { y1: TY, y2: TY, class: 'sc-wait' }); p.dot = el('circle', { r: 10, class: 'sc-packet' }); }
-    p.think = el('line', { y1: TY, y2: TY, class: 'sc-think' });
-    return p;
-  });
-  const flag = el('g', { class: 'sc-flag' }); el('line', { y1: TY - 30, y2: TY + 30 }, flag); const flagText = el('text', { y: TY - 44, 'text-anchor': 'end', class: 'sc-label' }, flag);
-  const agent = el('g', { class: 'sc-agent' }); el('circle', { r: 34, class: 'sc-halo' }, agent); el('circle', { r: 20, class: 'sc-body' }, agent); el('circle', { r: 7, class: 'sc-core' }, agent);
-  const hud = { el: root.querySelector('[data-hud-elapsed]'), wait: root.querySelector('[data-hud-wait]'), state: root.querySelector('[data-hud-state]') };
+  [110, 500].forEach((y) => el('line', { x1: 40, x2: 960, y1: y, y2: y, class: 'sc-lane' }));
+  el('text', { x: 40, y: 80, class: 'sc-label' }, svg, 'agent A'); el('text', { x: 40, y: 470, class: 'sc-label' }, svg, 'agent B');
+  const ag = (y) => { const g = el('g', { transform: `translate(70 ${y})` }); el('circle', { r: 26, class: 'sc-ring' }, g); el('circle', { r: 14, class: 'sc-body' }, g); return g; };
+  const agA = ag(110), agB = ag(500);
+
+  // the record: its echo layers are older copies of it, like the mark
+  el('rect', { x: RX + 20, y: RY + 20, width: RW, height: RH, rx: 10, class: 'sc-echo e2' }); el('rect', { x: RX + 10, y: RY + 10, width: RW, height: RH, rx: 10, class: 'sc-echo e1' });
+  const lost = el('g', { class: 'sc-lost' }); el('rect', { x: RX + DX, y: RY + DY, width: RW, height: RH, rx: 10 }, lost);
+  el('text', { x: RX + DX + 22, y: RowY + DY, class: 'sc-label' }, lost, 'limit'); el('text', { x: VX + DX, y: RowY + DY, class: 'sc-val', 'text-anchor': 'end' }, lost, '500');
+  const strike = el('line', { x1: 0, x2: RW - 44, y1: 0, y2: 0, class: 'sc-strike' }, lost);
+  const lostLabel = el('text', { x: RX + DX, y: RY + RH + DY + 36, class: 'sc-label sc-lostlabel' }, svg, "B's change: dropped, no error");
+  const rec = el('g', { class: 'sc-rec' }); el('rect', { x: RX, y: RY, width: RW, height: RH, rx: 10, class: 'sc-card' }, rec);
+  el('text', { x: RX + 22, y: RY + 36, class: 'sc-title' }, rec, 'customer:acme'); const ver = el('text', { x: VX, y: RY + 36, class: 'sc-label', 'text-anchor': 'end' }, rec, 'v1');
+  el('line', { x1: RX, x2: RX + RW, y1: RY + 50, y2: RY + 50, class: 'sc-rule' }, rec); el('text', { x: RX + 22, y: RowY, class: 'sc-label' }, rec, 'limit');
+  const v100 = el('text', { x: VX, y: RowY, class: 'sc-val', 'text-anchor': 'end' }, rec, '100'), v500 = el('text', { x: VX, y: RowY, class: 'sc-val', 'text-anchor': 'end' }, rec, '500');
+  const bTag = el('g', {}, rec); el('rect', { x: VX - 124, y: RowY - 22, width: 26, height: 26, rx: 5, class: 'sc-tag' }, bTag); el('text', { x: VX - 111, y: RowY - 3, 'text-anchor': 'middle', class: 'sc-tagt' }, bTag, 'B');
+  const hot = el('rect', { x: RX, y: RY, width: RW, height: RH, rx: 10, class: 'sc-hotline' });
+
+  // A's copy, beside A
+  const copy = el('g', { class: 'sc-copy' }); el('rect', { x: CX, y: CY, width: CW, height: CH, rx: 10 }, copy);
+  el('text', { x: CX + 20, y: CY + 36, class: 'sc-label' }, copy, "A's copy · v1"); const copyV = el('g', {}, copy);
+  el('text', { x: CX + 20, y: CY + 76, class: 'sc-label' }, copyV, 'limit'); el('text', { x: CX + CW - 20, y: CY + 76, class: 'sc-val sc-val--s', 'text-anchor': 'end' }, copyV, '100');
+  const rd = el('circle', { r: 7, class: 'sc-dot' }), wr = el('circle', { r: 8, class: 'sc-dot sc-dot--hot' });
+  const wrLabel = el('text', { x: PX + 22, y: 214, class: 'sc-label sc-hotlabel' }, svg, 'write from v1');
+  const chip = el('g', { class: 'sc-chip' }); el('rect', { x: -78, y: -17, width: 156, height: 34, rx: 17 }, chip); el('text', { y: 7, 'text-anchor': 'middle' }, chip, 'limit = 500');
+  const log = el('g', { class: 'sc-log' }); el('circle', { cx: 54, cy: 562, r: 13 }, log); el('path', { d: 'M47.5 562.5l5 5 9-10' }, log); el('text', { x: 82, y: 569 }, log, 'run: ok · 0 errors');
+
+  const hud = { state: root.querySelector('[data-hud-state]'), rec: root.querySelector('[data-hud-rec]') };
   const chapters = [...root.querySelectorAll('[data-chapter]')], ticks = [...root.querySelectorAll('[data-tick]')];
 
   function frame(p) {
-    const ch = clamp(p) * 4, lead = smooth((ch - 3) / 0.42), s = schedule(steps, lead), g0 = s.segs[0];
-    let t, reach;
-    if (ch < 1) { t = lerp(0, g0.thinkEnd, smooth(ch)); reach = t; }
-    else if (ch < 2) { t = g0.thinkEnd + g0.wait * (ch - 1); reach = t; }
-    else if (ch < 3) { t = lerp(g0.thinkEnd + g0.wait, s.total, smooth(ch - 2)); reach = t; }
-    else { const k = (ch - 3 - 0.42) / 0.58; t = k <= 0 ? s.total : s.total * clamp(k); reach = 1e9; }
-    let waited = 0, waiting = null;
-    s.segs.forEach((g, i) => {
-      const P = parts[i], on = reach >= g.thinkStart;
-      P.think.setAttribute('x1', X(g.thinkStart) + 13); P.think.setAttribute('x2', Math.max(X(g.thinkStart) + 13.5, X(Math.min(g.thinkEnd, Math.max(reach, g.thinkStart))) - 13));
-      P.think.style.opacity = on ? 1 : 0;
-      if (!P.wire) return;
-      const gx = X(g.thinkEnd), ahead = lead > 0.5 && i > 0, far = FAR - (i % 2) * 74, sy = i === 0 ? far : lerp(far, NEAR + (i % 2) * 70, lead), seen = reach >= g.thinkEnd;
-      P.wait.setAttribute('x1', gx); P.wait.setAttribute('x2', X(Math.min(g.thinkEnd + g.wait, Math.max(reach, g.thinkEnd))));
-      P.wait.style.opacity = seen && g.wait > 0.02 ? 1 : 0; P.wait.classList.toggle('is-ahead', ahead);
-      P.wire.setAttribute('x1', gx); P.wire.setAttribute('x2', gx); P.wire.setAttribute('y1', TY + 22); P.wire.setAttribute('y2', sy - 29);
-      P.wire.style.opacity = seen ? 0.9 : 0.22; P.wire.classList.toggle('is-ahead', ahead);
-      P.store.setAttribute('transform', `translate(${clamp(gx, X0 + 100, X1 - 100)} ${sy})`); P.store.classList.toggle('is-ahead', ahead); P.store.style.opacity = seen || ch >= 2 ? 1 : 0.4;
-      const q = (t - g.fetchStart) / (g.fetchEnd - g.fetchStart), flying = q > 0 && q < 1 && ch < 3.999;
-      P.dot.style.opacity = flying ? 1 : 0;
-      if (flying) { const a = TY + 22, b = sy - 29; P.dot.setAttribute('cx', gx); P.dot.setAttribute('cy', q < 0.5 ? lerp(a, b, q * 2) : lerp(b, a, (q - 0.5) * 2)); P.dot.classList.toggle('is-ahead', t < g.thinkEnd); }
-      const w = clamp((t - g.thinkEnd) / (g.wait || 1)) * g.wait; waited += reach >= 1e9 && t >= s.total ? g.wait : w;
-      if (t >= g.thinkEnd && t < g.thinkEnd + g.wait && g.wait > 0.15) waiting = g;
-    });
-    agent.setAttribute('transform', `translate(${X(Math.min(t, s.total))} ${TY})`);
-    agent.classList.toggle('is-wait', !!waiting); agent.classList.toggle('is-done', t >= s.total);
-    flag.setAttribute('transform', `translate(${X(s.total)} 0)`); flag.style.opacity = ch >= 2.6 ? 1 : 0; flagText.textContent = `done ${fmt(s.total)} ${demo.unit}`;
-    backLine.setAttribute('x1', X(s.total) + 12); backLine.setAttribute('x2', X(T0)); backText.setAttribute('x', (X(s.total) + X(T0)) / 2); backText.textContent = `${fmt(T0 - s.total)} ${demo.unit} back`; back.style.opacity = lead > 0.3 ? smooth((lead - 0.3) / 0.5) : 0;
-    memLabel.style.opacity = 1 - lead;
-    hud.el.textContent = fmt(Math.min(t, s.total)); hud.wait.textContent = fmt(waited);
-    hud.state.textContent = waiting ? `waiting on ${waiting.store}` : t >= s.total ? 'done' : 'thinking'; hud.state.parentElement.dataset.s = waiting ? 'wait' : 'live';
-    const idx = Math.min(3, Math.floor(ch));
-    chapters.forEach((c, k) => c.classList.toggle('is-on', k === idx)); ticks.forEach((c, k) => { c.style.setProperty('--f', clamp(ch - k).toFixed(3)); });
+    const ch = clamp(p) * 4, idx = Math.min(3, Math.floor(ch)), k = clamp(ch - idx);
+    const c1 = clamp(ch), c2 = clamp(ch - 1), c3 = clamp(ch - 2), c4 = clamp(ch - 3);
+    // chapter 1: a dot goes from the record to A, A's copy blurs in
+    const read = seg(c1, 0, 0.5), copyIn = seg(c1, 0.45, 0.85);
+    put(rd, PX, lerp(RY, CY + CH, read)); show(rd, c1 > 0 && c1 < 0.5 ? 1 : 0);
+    show(copy, copyIn); put(copy, 0, (1 - copyIn) * 10); show(copyV, copyIn, 6);
+    // chapter 2: B's change travels up, the record takes it
+    const go = seg(c2, 0, 0.5), take = seg(c2, 0.5, 0.85);
+    put(chip, lerp(150, 470, go), lerp(500, RY + RH + 18, go)); show(chip, c2 > 0 && c2 < 0.5 ? 1 : 0);
+    // chapter 3: A's old copy writes back, orange; B's change is pushed behind
+    const down = seg(c3, 0, 0.45), over = seg(c3, 0.45, 0.85);
+    put(wr, PX, lerp(CY + CH, RY, down)); show(wr, c3 > 0 && c3 < 0.45 ? 1 : 0);
+    show(wrLabel, seg(c3, 0.05, 0.4) * (1 - over), 4);
+    // chapter 4: the orange goes out, the run ends ok, the strike draws
+    const grey = seg(c4, 0, 0.35), ok = seg(c4, 0.3, 0.7), cross = seg(c4, 0.55, 0.9);
+    const stale = ch >= 2.45 && ch < 3.35;
+    show(v100, 1 - take + over); show(v500, take * (1 - over)); show(bTag, take * (1 - over));
+    v100.classList.toggle('is-hot', stale); hot.style.opacity = stale ? 1 : 0;
+    show(lost, over); put(lost, -(1 - over) * DX, -(1 - over) * DY);
+    strike.setAttribute('transform', `translate(${RX + DX + 22} ${RowY + DY - 8}) scale(${Math.max(cross, 0.001).toFixed(3)} 1)`);
+    lostLabel.style.opacity = (over * (1 - 0.55 * ok)).toFixed(3); lostLabel.style.filter = over > 0.99 ? 'none' : `blur(${((1 - over) * 5).toFixed(1)}px)`;
+    show(log, ok, 6);
+    ver.textContent = ch < 1.85 ? 'v1' : ch < 2.5 ? 'v2' : 'v3';
+    agA.classList.toggle('is-on', (ch < 1 && c1 < 0.9) || (ch >= 2 && ch < 3)); agA.classList.toggle('is-hot', ch >= 2.0 && ch < 3.35);
+    agB.classList.toggle('is-on', ch >= 1 && ch < 2);
+    root.classList.toggle('is-grey', ch >= 3.35);
+    const S = ch < 0.5 ? 'agent A: reading customer:acme' : ch < 1 ? 'agent A: holding a copy of v1, thinking'
+      : ch < 1.5 ? 'agent B: changing customer:acme' : ch < 2 ? 'record: v2 (A still holds v1)'
+      : ch < 2.45 ? 'agent A: writing back, from v1' : ch < 3 ? 'record: B\'s change overwritten'
+      : ch < 3.5 ? 'agent A: run finished' : 'run: ok · 0 errors · nobody told';
+    hud.state.textContent = S; hud.state.parentElement.dataset.s = ch >= 2 && ch < 3 ? 'hot' : 'live'; hud.rec.textContent = ch < 1.85 ? 'v1' : ch < 2.5 ? 'v2' : 'v3';
+    chapters.forEach((c, i) => c.classList.toggle('is-on', i === idx)); ticks.forEach((c, i) => c.style.setProperty('--f', clamp(ch - i).toFixed(3)));
   }
 
   let p = 0, target = 0, raf = 0, seen = false;
@@ -179,7 +196,7 @@ export function initScrolly(root, demo) {
   ticks.forEach((tk, k) => tk.addEventListener('click', () => { const r = root.getBoundingClientRect(), sticky = root.querySelector('.scrolly-sticky').offsetHeight; scrollTo({ top: scrollY + r.top - (parseFloat(getComputedStyle(root.querySelector('.scrolly-sticky')).top) || 0) + ((k + 0.55) / 4) * (r.height - sticky), behavior: 'smooth' }); }));
   const mode = () => {
     root.classList.toggle('is-still', reduce.matches); root.classList.toggle('is-live', !reduce.matches);
-    if (reduce.matches) frame(0.7499); else { p = 0; frame(0); if (seen) kick(); }
+    if (reduce.matches) frame(1); else { p = 0; frame(0); if (seen) kick(); }
   };
   reduce.addEventListener('change', mode); mode();
 }

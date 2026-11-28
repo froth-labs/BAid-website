@@ -125,7 +125,7 @@ function renderBlocks(page, ctx) {
         <div class="scrolly-copy"><header>${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>
           <ol class="chapters">${list.items.map((it, i) => `<li data-chapter${i ? '' : ' class="is-on"'}><span class="num mono">${String(i + 1).padStart(2, '0')}</span><div>${html(it.tokens)}</div></li>`).join('')}</ol>${after.map((p) => `<p class="sr">${inline(p.tokens)}</p>`).join('')}</div>
         <div class="scrolly-stage" aria-hidden="true">
-          <div class="scene-hud mono"><span class="scene-state" data-s="live"><i class="dot"></i><b data-hud-state>thinking</b></span><span>elapsed <b data-hud-elapsed>0.0</b> ${ctx.demo.unit}</span><span class="c-wait">waiting <b data-hud-wait>0.0</b> ${ctx.demo.unit}</span></div>
+          <div class="scene-hud mono"><span class="scene-state" data-s="live"><i class="dot"></i><b data-hud-state>agent A: reading customer:acme</b></span><span>record <b data-hud-rec>v1</b></span></div>
           <svg data-scene viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="scene-rail">${list.items.map((it, i) => `<i data-tick><b></b><span class="mono">${String(i + 1).padStart(2, '0')}</span></i>`).join('')}</div>
           <p class="scene-note mono">scroll to play</p>

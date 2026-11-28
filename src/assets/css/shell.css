@@ -65,8 +65,6 @@ html:not(.js) .chat { display: none; }
 .scrolly.is-live .chapters li { opacity: .34; }
 .scrolly.is-live .chapters li.is-on { opacity: 1; padding-left: 8px; }
 .scrolly.is-live .chapters li.is-on .num { color: var(--accent); }
-.scrolly.is-live .chapters li:nth-child(2).is-on strong:first-child, .scrolly.is-live .chapters li:nth-child(3).is-on strong:first-child { color: var(--wait); }
-.scrolly.is-live .chapters li:nth-child(4).is-on strong:first-child { color: var(--accent); }
 .scrolly-stage { position: relative; border: 1px solid var(--line-2); border-radius: 18px; background: radial-gradient(70% 60% at 50% 30%, var(--tint-live), transparent 70%), var(--surface); padding: 16px 16px 14px; min-width: 0; }
 .scrolly-stage svg { display: block; width: 100%; height: auto; max-height: calc(100svh - var(--nav-h) - 190px); }
 .scene-hud { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 2px 4px 8px; border-bottom: 1px solid var(--line); }
@@ -76,28 +74,11 @@ html:not(.js) .chat { display: none; }
 .scene-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 4px 0; border-top: 1px solid var(--line); }
 .scene-rail i { display: grid; gap: 6px; font-style: normal; cursor: pointer; }
 .scene-rail b { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--fg) calc(var(--f, 0) * 100%), var(--line-2) 0); }
-.scene-rail i:nth-child(2) b, .scene-rail i:nth-child(3) b { background: linear-gradient(90deg, var(--wait) calc(var(--f, 0) * 100%), var(--line-2) 0); }
-.scene-rail i:nth-child(4) b { background: linear-gradient(90deg, var(--accent) calc(var(--f, 0) * 100%), var(--line-2) 0); }
 .scene-rail span { font-size: 11px; color: var(--muted); }
 .scene-note { margin-top: 8px; text-align: right; font-size: 11px; color: var(--muted); }
 .scrolly.is-still .scene-note, .scrolly.is-still .scene-rail { display: none; }
 html:not(.js) .scrolly-stage { display: none; }
 html:not(.js) .scrolly-grid { grid-template-columns: minmax(0, 720px); }
-.sc-rail { stroke: var(--line-2); stroke-width: 2; stroke-dasharray: 1 9; stroke-linecap: round; }
-.sc-think { stroke: var(--fg); stroke-width: 26; stroke-linecap: round; transition: opacity .3s; }
-.sc-wait { stroke: var(--wait); stroke-width: 7; stroke-dasharray: 2 13; stroke-linecap: round; transition: opacity .3s, stroke .4s; } .sc-wait.is-ahead { stroke: var(--accent); }
-.sc-wire { stroke: var(--echo-1); stroke-width: 2; stroke-dasharray: 5 7; transition: opacity .3s, stroke .4s; } .sc-wire.is-ahead { stroke: var(--accent); }
-.sc-store rect { fill: var(--surface-2); stroke: var(--echo-1); stroke-width: 2; transition: stroke .4s; } .sc-store { transition: opacity .3s; }
-.sc-store.is-ahead rect { stroke: var(--accent); }
-.sc-label { font: 500 21px var(--mono); fill: var(--muted); } .sc-store text { fill: var(--fg); font-size: 19px; }
-.sc-packet { fill: var(--wait); transition: opacity .15s; } .sc-packet.is-ahead { fill: var(--accent); }
-.sc-body { fill: var(--bg); stroke: var(--fg); stroke-width: 7; } .sc-core { fill: var(--accent); }
-.sc-halo { fill: none; stroke: var(--wait); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.sc-agent.is-wait .sc-core { fill: var(--wait); } .sc-agent.is-wait .sc-body { stroke: var(--wait); }
-.sc-agent.is-wait .sc-halo { animation: halo 1s ease-out infinite; }
-@keyframes halo { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-.sc-flag line { stroke: var(--fg); stroke-width: 2; } .sc-flag text { fill: var(--fg); } .sc-flag, .sc-back { transition: opacity .3s; }
-.sc-backline { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; } .sc-backtext { fill: var(--accent); }
 @media (max-height: 820px) and (min-width: 981px) { .scrolly.is-live .sub { display: none; } .scrolly.is-live .chapters li { font-size: 14.5px; padding-block: 11px 12px; } }
 @media (max-width: 980px) {
   .scrolly-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -108,7 +89,7 @@ html:not(.js) .scrolly-grid { grid-template-columns: minmax(0, 720px); }
   .scrolly.is-live .chapters li.is-on { padding-left: 0; }
   .scrolly-stage { order: -1; padding: 10px; }
   .scrolly-stage svg { max-height: 38svh; }
-  .sc-label { font-size: 27px; } .sc-store text { font-size: 24px; }
+
   .scene-note { display: none; } .scene-state { min-width: 100%; }
 }
 
