@@ -47,7 +47,6 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .story, .member, .console, .codetabs, .plan, .code, .table-wrap { border-color: var(--line); }
 .story { padding: clamp(24px, 3.4vw, 44px); }
 .story-tabs { margin-top: 44px; } .story-tabs button { padding: 20px 0; }
-.sbars { margin-top: 44px; gap: 18px; }
 .chapters li { padding: 20px 0 22px; }
 .fit { gap: clamp(32px, 5vw, 72px); } .fit .points li { padding: 20px 0 22px 26px; }
 .road li { padding-bottom: 36px; } .road { margin: 44px 0 40px; }

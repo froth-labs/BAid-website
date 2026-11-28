@@ -39,7 +39,7 @@ Under the mark, a timeline has a lane for agent A, one for agent B and one for t
 :::
 
 ::: ticker
-Designed for the memory agents already use: graph databases, vector stores, object storage, Neo4j, pgvector, Qdrant, S3.
+Designed for the memory agents already share: graph databases, Postgres, vector stores, object storage, Neo4j, LangGraph store, S3.
 :::
 
 ::: explainer id=problem label="The problem"
@@ -57,32 +57,49 @@ On the page this plays as an animation while you scroll: agent A reads a record 
 
 <!-- teaser -->
 ::: diagram id=approach label="What we are building"
-## Memory that is already there when the agent asks.
+## A check on every write, before it lands.
 
-BAiD is a layer that sits between an agent and the memory it already uses. The goal is plain: by the time the agent asks, the answer is waiting for it, and not the other way round.
+BAiD sits between your agents and the memory they already share. It keeps track of what each agent has seen, so when an agent writes, it knows whether that agent saw the latest version.
 
-1. **Your agent.** It asks for memory the way it does today. Nothing about how it thinks has to change.
-2. **BAiD.** One layer in between. Its job is to have the answer ready before the question arrives.
-3. **Your memory.** Graph databases such as Neo4j, vector stores such as pgvector and Qdrant, files on object storage such as S3. Nothing here is migrated or modified.
+Example: agent B saw version {{check.okSaw}} of `{{check.record}}`, and {{check.latest}} is the latest, so its write passes. Agent A saw version {{check.staleSaw}}, so its write is flagged, or refused in protect mode.
 
+1. **Your agents.** They read and write memory the way they do today.
+2. **BAiD Guard.** It notes what each agent saw. On each write it checks for changes the agent missed: report them, or refuse the write.
+3. **Your memory.** Graph databases such as Neo4j, Postgres, files on object storage. Nothing is migrated or modified.
 :::
 <!-- /teaser -->
-
 <!-- launch -->
 ::: diagram id=approach label="How it works"
-## Three things happen while the model thinks.
+## A check on every write, before it lands.
 
-BAiD sits between your agent and the memory it already uses. It does its work in the gap that used to be dead time.
+BAiD Guard is an open-source Rust layer between your agents and the memory they share. It keeps track of what each agent has seen, so when an agent writes, it knows whether that agent saw the latest version.
 
-1. **Your agent.** It asks for memory through BAiD. Nothing about how it thinks has to change.
-2. **BAiD.** An open-source Rust layer. It looks ahead, shares what it fetched, and packs the result to a token budget.
+Example: agent B saw version {{check.okSaw}} of `{{check.record}}`, and {{check.latest}} is the latest, so its write passes. Agent A saw version {{check.staleSaw}}, so its write is flagged, or refused in protect mode.
+
+1. **Your agents.** They read and write memory through BAiD. Nothing about how they think has to change.
+2. **BAiD Guard.** An open-source Rust layer. It notes what each agent saw, and checks every write against the latest version.
 3. **Your memory.** Graph databases such as Neo4j, vector stores such as pgvector and Qdrant, files on object storage such as S3. Nothing here is migrated or modified.
 
-- **It looks ahead.** BAiD predicts what the agent is likely to need next and fetches it from your stores while the model is still thinking.
-- **It shares.** What it fetched for one user is kept for the next, so the same lookup is not paid for twice.
-- **It packs light.** The model gets a tight context sized to a token budget, and not everything that happened to match.
+- **It notes what each agent saw.** On every read, Guard records which version of the record the agent was given.
+- **It checks every write.** A write made from an outdated view is a stale write. Guard sees it before it lands.
+- **It reports, or refuses.** In report mode the write goes through and comes back flagged. In protect mode it is refused and the agent reads again.
+:::
+<!-- /launch -->
+
+::: section id=next label="Next"
+## Route memory the way llm-d routes inference.
+
+llm-d made the inference router aware of what each GPU already holds. BAiD does the same for a team of agents: every read is routed by what the team already has, so the same memory is not fetched, sent or paid for twice. In design, after Guard. Nothing here is built yet, and there are no numbers.
+
+- **Team working set.** When a team starts a task, its shared memory is loaded once, in one place, and every agent's reads go there.
+- **Only what is new.** Each agent gets what it does not already have in its context, not the same memory again.
+- **One search, not six.** If a teammate is already fetching the same thing, the next agent waits for that answer instead of asking again.
+- **Fresh team state.** A read sees teammates' latest writes, and says so when a teammate is mid-write on the same record. This is where Guard comes from.
+
+In the figure, five agents read through one team working set. Two of them ask the same search at the same time, and it is fetched from memory once.
 :::
 
+<!-- launch -->
 ::: install id=install label="Install"
 ## Run it next to your agent.
 
@@ -97,18 +114,20 @@ Point it at your store, then connect your agent. The docs walk through both.
 <!-- /launch -->
 
 ::: stats id=numbers label="In numbers"
-## The example task, counted.
+## Our demo, counted.
 
-- **{{demo.before.waitPct}}%** of the example task is the agent standing still, when memory is behind.
-- **{{demo.saved}} s** comes back when memory is ahead: {{demo.before.total}} s down to {{demo.after.total}} s.
-- **0** changes to your database. No migration, no new store to run.
-- **2** tools for your agent, `recall` and `remember`. Coming soon.
+This is {{numbers.scope}}. It is not a customer result and not a benchmark of your store. The cost is shown too.
+
+- **{{numbers.lost}}** of {{numbers.total}} updates lost with no protection. Every one was a write made from an outdated view.
+- **{{numbers.flagged}}** flagged in report mode, and **{{numbers.missed}}** missed. Guard saw every lost update.
+- **{{numbers.protectLost}}** lost with protect on, down from {{numbers.lost}}.
+- **{{numbers.gaveUp}}** gave up after {{numbers.retries}} retries. That is the cost of protect mode: an update that keeps colliding stops trying instead of landing.
 :::
 
 ::: stories id=stories label="Stories"
-## Three agents, the same wait.
+## Three teams, the same silent overwrite.
 
-Illustrative scenarios, not customers. Each shows one task twice: with memory behind the agent, and with memory ahead of it.
+Illustrative scenarios, not customers. Each shows one write twice: without Guard, and with it.
 
 {{stories}}
 :::

@@ -224,3 +224,142 @@ html:not(.js) .g-state { display: none; } /* it narrates the clock; without one,
   .sc-tagt { font-size: 21px; } .sc-chip text { font-size: 23px; } .sc-log text { font-size: 28px; }
   .scene-state { min-width: 100%; }
 }
+
+/* ---------- approach, next, numbers, stories ---------- */
+/* Four consecutive home sections in the problem scene's language: flat surfaces, 1px rules, mono labels,
+   [ fig. N ] frames. Orange marks only the stale or refused write, or the one number that matters.
+   Markup: diagram(), the "next" branch of section(), stats(), stories() in src/templates.mjs; data in
+   content/data/demo.json. Motion is CSS only, keyed off html.fx and .reduce-motion, and every start
+   state lives under .fx, so with JS off or motion reduced the finished state shows. */
+
+/* approach: the middle node shows the check */
+.flow > .node:not(.node--baid) { align-self: center; }
+.chk { margin-top: 28px; padding: 20px 14px 8px; background: var(--bg); }
+.chk-r { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .6fr) minmax(0, .8fr) minmax(0, .9fr); gap: 8px; align-items: baseline; margin: 0; padding: 9px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--fg); }
+.chk-r b { font-weight: 500; text-align: right; }
+.chk-h { border-top: 0; padding: 0 0 8px; font-size: 10.5px; color: var(--muted); }
+.chk-r.is-stale, .chk-r.is-stale b { color: var(--accent); }
+.chk-r.is-stale b::before { content: "! "; }
+.chk-r.is-ok b::before { content: "\2713\00a0"; color: var(--muted); }
+.chk-cap { margin-top: 22px; max-width: 52em; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.fx:not(.reduce-motion) .chk-r:not(.chk-h) { animation: chk-a 9s var(--ease-out) infinite; }
+.fx:not(.reduce-motion) .chk-r.is-stale { animation-name: chk-b; }
+@keyframes chk-a { 0%, 3% { opacity: 0; transform: translate3d(0, 8px, 0); } 9%, 88% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+@keyframes chk-b { 0%, 30% { opacity: 0; transform: translate3d(0, 8px, 0); } 37%, 88% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+
+/* next: a team reads through one working set (fig. 3, in design) */
+.sec--next .sec-head .sub { max-width: 30em; }
+.nx { margin: 0; padding: 26px 18px 14px; background: var(--surface); }
+.nx-svg { display: block; width: 100%; height: auto; }
+.nx-agent circle { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+.nx-agent text { font: 500 16px var(--mono); fill: var(--fg); }
+.nx-wire { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 5; }
+.nx-set { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 5; }
+.nx-lab { font: 500 14px var(--mono); fill: var(--muted); }
+.nx-card rect:first-child { fill: var(--surface-2); stroke: var(--line-2); stroke-width: 1; }
+.nx-bar { fill: var(--line-2); }
+.nx-card--new .nx-slot { fill: none; stroke: var(--line-2); stroke-dasharray: 3 4; }
+.nx-card--new .nx-fill { fill: var(--surface-2); stroke: var(--fg); stroke-width: 1; }
+.nx-card--new .nx-fillbar { fill: var(--fg); }
+.nx-merge { fill: var(--fg); }
+.nx-mem { fill: var(--surface-2); stroke: var(--fg); stroke-width: 1.5; }
+.nx-chip, .nx-ans { opacity: 0; }
+.nx-chip rect { fill: var(--fg); } .nx-chip text { font: 600 13px var(--mono); fill: var(--bg); }
+.nx-ans { fill: var(--fg); }
+.nx-cap { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.nx-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 36px; }
+.nx-points li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+/* one loop, one motion at a time: two reads ask the same thing, they collapse into one, it goes to memory and the answer comes back */
+.fx:not(.reduce-motion) .nx-chip { animation: nx-c1 12s linear infinite; }
+.fx:not(.reduce-motion) .nx-chip--2 { animation-name: nx-c2; }
+.fx:not(.reduce-motion) .nx-merge { animation: nx-merge 12s linear infinite; }
+.fx:not(.reduce-motion) .nx-fill, .fx:not(.reduce-motion) .nx-fillbar { animation: nx-fill 12s linear infinite; }
+.fx:not(.reduce-motion) .nx-ans { animation: nx-ans 12s linear infinite; }
+@keyframes nx-c1 { 0%, 3% { opacity: 0; transform: none; } 5% { opacity: 1; } 22% { transform: translate(138px, 0); } 31%, 34% { opacity: 1; transform: translate(138px, 100px); } 36%, 100% { opacity: 0; transform: translate(138px, 100px); } }
+@keyframes nx-c2 { 0%, 3% { opacity: 0; transform: none; } 5% { opacity: 1; } 22%, 38% { opacity: 1; transform: translate(138px, 0); } 56% { opacity: 1; transform: translate(305px, 0); } 58%, 100% { opacity: 0; transform: translate(305px, 0); } }
+@keyframes nx-merge { 0%, 33% { opacity: 0; } 38%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes nx-fill { 0%, 58% { opacity: 0; } 63%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes nx-ans { 0%, 64% { opacity: 0; transform: none; } 66% { opacity: 1; } 80% { opacity: 1; transform: translate(-125px, 0); } 82%, 100% { opacity: 0; transform: translate(-125px, 0); } }
+
+/* numbers: our own demo, with the cost */
+.sec--stats .sec-head .sub { max-width: 40em; color: var(--fg); }
+.nfig { margin: clamp(44px, 5vw, 64px) 0 0; padding: 30px 22px 18px; background: var(--surface); }
+.n-axis { display: flex; justify-content: space-between; margin: 0 0 8px; padding-left: 124px; font-size: 11px; color: var(--muted); }
+.nrows { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.nrow { display: grid; grid-template-columns: 124px minmax(0, 1fr); row-gap: 6px; align-items: center; }
+.nrow-name { margin: 0; font-size: 12px; color: var(--fg); }
+.ntrack { display: flex; height: 18px; background: var(--line); }
+.ntrack i { display: block; width: var(--w); height: 100%; transform-origin: 0 50%; }
+.n-lost { background: var(--accent); }
+.nrow--report .n-lost { background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.n-gave { margin-left: 3px; background: repeating-linear-gradient(-55deg, var(--muted) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 0 0 1px var(--muted); }
+.nrow-note { grid-column: 2; margin: 0; font-size: 12px; color: var(--muted); }
+.n-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 11px; color: var(--muted); }
+.n-key li { display: inline-flex; align-items: center; gap: 7px; }
+.n-key i { display: inline-block; width: 14px; height: 8px; box-sizing: border-box; }
+.k-lost { background: var(--accent); }
+.k-flag { background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
+.k-gave { background: repeating-linear-gradient(-55deg, var(--muted) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--muted); }
+.fx .nfig[data-reveal]:not(.in) .ntrack i { transform: scaleX(0); }
+.fx .nfig.in .ntrack i { transition: transform 1.3s var(--ease-out) calc(var(--r, 0) * 320ms + 350ms); }
+.fx .nfig.in .n-gave { transition-delay: calc(var(--r, 0) * 320ms + 1100ms); }
+.sec--stats .stat-n, .sec--stats .stat:nth-child(n) .stat-n { color: var(--fg); }
+.sec--stats .stat:first-child .stat-n { color: var(--accent); }
+.sec--stats .stat:nth-child(4) .stat-l { color: var(--fg); }
+
+/* stories: one write, twice (fig. 5) */
+.story-mem { margin-top: 14px; }
+.sm-pair { display: grid; gap: 22px; margin-top: 38px; padding: 28px 18px 16px; }
+.sm-h { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+.sm--on .sm-h { color: var(--fg); }
+.sm-grid { display: grid; grid-template-columns: 56px minmax(0, 1fr); }
+.sm-names, .sm-plot { position: relative; height: 76px; }
+.sm-names span { position: absolute; left: 0; display: flex; align-items: center; height: 22px; font-size: 11px; color: var(--muted); }
+.sm-names span:nth-child(1) { top: 0; } .sm-names span:nth-child(2) { top: 22px; } .sm-names span:nth-child(3) { top: 50px; height: 22px; }
+.sm-plot { margin-right: 6px; }
+.sm-i, .sm-seg, .sm-flag { position: absolute; display: block; }
+.sm-span { height: 2px; background: var(--muted); }
+.sm-span--a { top: 10px; } .sm-span--b { top: 32px; }
+.sm-span.is-stale { height: 8px; margin-top: -3px; background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 4.5px); }
+.sm-dot { width: 10px; height: 10px; margin-left: -5px; box-sizing: border-box; border: 1.5px solid var(--fg); border-radius: 50%; background: var(--surface); }
+.sm-dot.sm-a, .sm-w.sm-a { top: 6px; } .sm-dot.sm-b, .sm-w.sm-b { top: 28px; }
+.sm-w { --ink: var(--fg); width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: var(--ink); }
+.sm-w::after { content: ""; position: absolute; left: 4.5px; top: 10px; width: 1px; height: var(--d, 12px); background: var(--ink); }
+.sm-w.sm-a { --d: 34px; } .sm-w.sm-b { --d: 12px; }
+.sm-w.is-stale, .sm-w.is-refused { --ink: var(--accent); }
+.sm-w.is-refused { --d: 20px; display: grid; place-items: center; font: 700 11px/1 var(--mono); color: var(--surface); }
+.sm-w.is-refused::before { content: "\00d7"; }
+.sm-w.is-refused::after { background: repeating-linear-gradient(var(--accent) 0 3px, transparent 3px 6px); }
+.sm-flag { top: 2px; margin-right: 12px; padding: 0 5px; background: var(--surface); font-size: 10.5px; line-height: 16px; color: var(--accent); white-space: nowrap; }
+.sm-seg { top: 50px; height: 22px; box-sizing: border-box; display: flex; align-items: center; padding: 0 6px; overflow: hidden; white-space: nowrap; border-left: 1px solid var(--surface); font: 500 10.5px/1 var(--mono); color: var(--muted); background: var(--surface-2); }
+.sm-seg.is-b { color: var(--fg); background: color-mix(in srgb, var(--fg) 13%, var(--surface)); }
+.sm--off .sm-seg.is-b b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.sm-seg.is-stale { color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.st-out { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; margin: 16px 0 0; max-width: 46em; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.st-out span { padding-top: 2px; font-size: 11.5px; color: var(--muted); }
+.st-out--on { color: var(--fg); } .st-out--on span { color: var(--accent); }
+.sm-pair + .st-out { margin-top: 22px; }
+.fx:not(.reduce-motion) .story.is-on .sm-i, .fx:not(.reduce-motion) .story.is-on .sm-seg, .fx:not(.reduce-motion) .story.is-on .sm-flag { animation: sm-in .7s var(--ease-out) var(--t, 0ms) both; }
+@keyframes sm-in { from { opacity: 0; filter: blur(5px); } }
+
+/* ticker */
+.ticker { border-block: 1px solid var(--line); }
+.ticker-lead { color: var(--muted); }
+.ticker-track span { font: 500 clamp(.95rem, 1.3vw, 1.1rem)/1 var(--mono); letter-spacing: -.01em; }
+.ticker-track span::after { width: 5px; height: 5px; border-radius: 0; background: var(--line-2); }
+
+@media (max-width: 980px) {
+  .nx-points { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .nfig { padding: 26px 14px 14px; }
+  .n-axis { padding-left: 0; }
+  .nrow { grid-template-columns: minmax(0, 1fr); }
+  .nrow-note { grid-column: 1; }
+  .nx { padding: 24px 10px 12px; }
+  .sm-pair { padding: 26px 12px 14px; }
+  .sm-grid { grid-template-columns: 44px minmax(0, 1fr); }
+  .sm-seg { padding: 0 4px; font-size: 10px; letter-spacing: -.02em; }
+  .st-out { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .chk-r { font-size: 11.5px; gap: 6px; }
+}

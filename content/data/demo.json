@@ -24,7 +24,7 @@
     },
     {
       "think": 1.2,
-      "wait": 1.0,
+      "wait": 1,
       "store": "graph database",
       "waitAhead": 0.1
     },
@@ -36,123 +36,6 @@
       "note": "final answer"
     }
   ],
-  "stories": [
-    {
-      "id": "support",
-      "name": "Support agent",
-      "line": "A customer asks why they were charged twice. The agent walks their account history, then the billing docs, then answers.",
-      "memory": "graph database, vector store",
-      "steps": [
-        {
-          "think": 1.2,
-          "wait": 1.0,
-          "waitAhead": 1.0
-        },
-        {
-          "think": 1.0,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.4,
-          "wait": 1.1,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.9,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    },
-    {
-      "id": "coding",
-      "name": "Coding agent",
-      "line": "Asked to fix a failing test, the agent reads a file, searches the index, reads three more files, then writes the change.",
-      "memory": "object storage, vector store",
-      "steps": [
-        {
-          "think": 1.5,
-          "wait": 0.6,
-          "waitAhead": 0.6
-        },
-        {
-          "think": 0.8,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.9,
-          "wait": 0.5,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.5,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.1,
-          "wait": 0.6,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.8,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    },
-    {
-      "id": "research",
-      "name": "Research agent",
-      "line": "One question, seven sources. The agent follows each citation to the next before it writes a word.",
-      "memory": "graph database",
-      "steps": [
-        {
-          "think": 0.8,
-          "wait": 0.8,
-          "waitAhead": 0.8
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.8,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.8,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.6,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    }
-  ],
-  "_stories": "ILLUSTRATIVE SCENARIOS. Made-up examples of where agents wait. They are not customers and the timings are not measurements.",
   "guard": {
     "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
     "label": "Example timeline, not a measurement.",
@@ -161,7 +44,7 @@
     "events": {
       "aRead": 0.3,
       "bRead": 0.9,
-      "bWrite": 2.0,
+      "bWrite": 2,
       "aWrite": 3.4,
       "aReread": 4.4,
       "aWrite2": 5.4
@@ -202,5 +85,124 @@
       "aWrite2": "agent A: writes on top, plan stays pro",
       "kept": "record: plan is pro. Nothing lost"
     }
+  },
+  "check": {
+    "_readme": "EXAMPLE write checks for the approach diagram (fig. 2). Version numbers are example identifiers, not measurements.",
+    "record": "customer:acme",
+    "latest": 44,
+    "rows": [
+      {
+        "agent": "B",
+        "saw": 44,
+        "verdict": "passes"
+      },
+      {
+        "agent": "A",
+        "saw": 41,
+        "verdict": "flagged"
+      }
+    ]
+  },
+  "numbers": {
+    "_readme": "MEASURED, but only in our own synthetic demo (commit bcb27b4, docs/demo-neo4j.md). Approved by the owner 2026-11-28. Always shown with the scope line and the cost (gave up).",
+    "scope": "our own synthetic demo: 50 agents, 10 updates each, 5 tasks, on a laptop",
+    "agents": 50,
+    "perAgent": 10,
+    "tasks": 5,
+    "total": 500,
+    "lost": 482,
+    "flagged": 482,
+    "missed": 0,
+    "protectLost": 23,
+    "gaveUp": 57,
+    "retries": 10,
+    "rows": [
+      {
+        "id": "off",
+        "name": "no protection",
+        "lost": 482,
+        "flagged": 0,
+        "gaveUp": 0,
+        "note": "482 of 500 updates lost"
+      },
+      {
+        "id": "report",
+        "name": "report mode",
+        "lost": 482,
+        "flagged": 482,
+        "gaveUp": 0,
+        "note": "all 482 flagged, 0 missed"
+      },
+      {
+        "id": "protect",
+        "name": "protect on",
+        "lost": 23,
+        "flagged": 0,
+        "gaveUp": 57,
+        "note": "23 lost, 57 gave up after 10 retries"
+      }
+    ]
+  },
+  "guardStories": {
+    "_readme": "ILLUSTRATIVE SCENARIOS. Made-up examples, not customers. Positions are percent of the timeline, not times.",
+    "items": [
+      {
+        "id": "support",
+        "name": "Support agents",
+        "line": "Two agents handle one ticket. One closes it; the other reopens it from an old view.",
+        "record": "ticket:acme-118",
+        "ev": {
+          "aRead": 6,
+          "bRead": 20,
+          "bWrite": 46,
+          "aWrite": 76
+        },
+        "seg": {
+          "start": "open",
+          "b": "closed · B",
+          "aStale": "open · A"
+        },
+        "off": "B closed the ticket. A wrote from its old copy, so the ticket is open again. Nothing reported it.",
+        "on": "Guard flags A's write: ticket:acme-118 changed after A read it. In protect mode it is refused, A reads again, and the ticket stays closed."
+      },
+      {
+        "id": "coding",
+        "name": "Coding agents",
+        "line": "Five agents on one repo plan. One marks a task done; another writes the plan back with it open.",
+        "record": "plan:auth-refactor",
+        "ev": {
+          "aRead": 8,
+          "bRead": 24,
+          "bWrite": 50,
+          "aWrite": 80
+        },
+        "seg": {
+          "start": "task open",
+          "b": "done · B",
+          "aStale": "open · A"
+        },
+        "off": "B marked the task done. A saved its plan from an old copy, so the task is open again and may be done twice.",
+        "on": "Guard flags A's write: plan:auth-refactor changed after A read it. In protect mode it is refused, A reads again, and the task stays done."
+      },
+      {
+        "id": "research",
+        "name": "Research agents",
+        "line": "One agent corrects a fact; another saves its summary built on the old fact.",
+        "record": "claim:launch-date",
+        "ev": {
+          "aRead": 5,
+          "bRead": 22,
+          "bWrite": 44,
+          "aWrite": 74
+        },
+        "seg": {
+          "start": "unchecked",
+          "b": "fixed · B",
+          "aStale": "old · A"
+        },
+        "off": "B corrected the fact. A saved a summary from the old one, and the correction is gone. Nothing reported it.",
+        "on": "Guard flags A's write: claim:launch-date changed after A read it. In protect mode it is refused, A reads again, and the correction stays."
+      }
+    ]
   }
 }

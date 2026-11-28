@@ -101,14 +101,16 @@ export async function build(opts = {}) {
     `| **Whole task** | ${fmt(before.think)} ${u} thinking | ${fmt(before.wait)} ${u} waiting, ${fmt(before.total)} ${u} in all | ${fmt(after.wait)} ${u} waiting, ${fmt(after.total)} ${u} in all | |`,
   ].join('\n');
 
-  const stories = (demo.stories || []).map((st) => { const b = schedule(st.steps, 0), a = schedule(st.steps, 1); return { ...st, before: b, after: a }; });
+  const stories = demo.guardStories.items;
   const demoLog = ['```text', ...before.segs.flatMap((g, i) => [
     `${fmt(g.thinkStart).padStart(4, '0')}  think  step ${i + 1}${' '.repeat(22)}${fmt(g.thinkEnd - g.thinkStart)} ${u}`,
     ...(g.fetchEnd ? [`${fmt(g.thinkEnd).padStart(4, '0')}  wait   ${g.store.padEnd(28)}${fmt(g.wait)} ${u}`] : [])]),
     `${fmt(before.total).padStart(4, '0')}  done   ${fmt(before.wait)} ${u} of ${fmt(before.total)} ${u} was waiting`, '```'].join('\n');
   const vars = {
     'demo.saved': fmt(before.total - after.total), 'demo.lookups': String(demo.steps.filter((x) => x.wait > 0).length), 'demo.log': demoLog,
-    stories: stories.map((st) => `- **${st.name}.** ${st.line} Memory: ${st.memory}. In this example the task takes ${fmt(st.before.total)} ${u} with memory behind (${Math.round(st.before.waitPct * 100)}% waiting) and ${fmt(st.after.total)} ${u} with memory ahead (${Math.round(st.after.waitPct * 100)}% waiting).`).join('\n'),
+    stories: stories.map((st) => `- **${st.name}.** ${st.line} Example, record ${st.record}. Without Guard: ${st.off} With Guard: ${st.on}`).join('\n'),
+    'check.record': demo.check.record, 'check.latest': String(demo.check.latest), 'check.okSaw': String(demo.check.rows.find((r) => r.verdict === 'passes').saw), 'check.staleSaw': String(demo.check.rows.find((r) => r.verdict === 'flagged').saw),
+    ...Object.fromEntries(['agents', 'perAgent', 'tasks', 'total', 'lost', 'flagged', 'missed', 'protectLost', 'gaveUp', 'retries', 'scope'].map((k) => ['numbers.' + k, String(demo.numbers[k])])),
     name: config.name, siteUrl: site, mode, status: config.status[mode],
     'x.url': config.contact.x, 'x.handle': config.contact.xHandle,
     'waitlist.url': new URL(WAITLIST_PATH, site + '/').href,

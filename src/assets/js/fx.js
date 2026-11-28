@@ -158,7 +158,7 @@ export function initFx() {
   $$('.pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1').forEach((el) => { if (!el.closest('[data-agent]')) split(el, false); });
 
   // reveal on scroll, staggered inside each group
-  const groups = ['.hero-copy > *', '.fig-wrap', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.stat', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-word', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
+  const groups = ['.hero-copy > *', '.fig-wrap', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.stat', '.nfig', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-word', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
   $$(groups.join(',')).forEach((el) => {
     if (el.closest('[data-agent]')) return;
     el.setAttribute('data-reveal', ''); el.style.setProperty('--i', Math.min([...el.parentElement.children].indexOf(el), 7));

@@ -1,7 +1,6 @@
 // Live pieces below the hero: the running trace console, scenario stories, code tabs,
 // the scroll-driven explainer, and the "while you were reading" counter.
 import { schedule, fmt } from './schedule.js';
-import { countUp } from './fx.js';
 
 import { reduce } from './motion.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -68,7 +67,7 @@ export function initStories(tabsEl, panelsEl) {
     tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
     panels.forEach((p, k) => { p.hidden = k !== i; p.classList.remove('is-on'); });
     void panels[i].offsetWidth; panels[i].classList.add('is-on');
-    panels[i].querySelectorAll('[data-count]').forEach((el) => countUp(el, 900));
+    // the mini timelines replay by themselves: the is-on class restarts their CSS animation (signal.css)
     if (focus) tabs[i].focus();
     arm();
   }
