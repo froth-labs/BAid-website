@@ -214,7 +214,7 @@ function renderBlocks(page, ctx) {
       const pc = (v) => (v / N.total * 100).toFixed(2) + '%';
       const rows = N.rows.map((r, i) => `<li class="nrow nrow--${r.id}" style="--r:${i}"><p class="nrow-name mono">${esc(r.name)}</p><div class="ntrack"><i class="n-lost" style="--w:${pc(r.lost)}"></i>${r.gaveUp ? `<i class="n-gave" style="--w:${pc(r.gaveUp)}"></i>` : ''}</div><p class="nrow-note mono">${esc(r.note)}</p></li>`).join('');
       const fig = `<figure class="nfig" data-fig="fig. 4 — our own demo" aria-hidden="true"><span class="fig-ref mono">${N.agents} agents × ${N.perAgent} updates</span><p class="n-axis mono"><span>0</span><span>updates, of ${N.total}</span></p><ol class="nrows">${rows}</ol><ul class="n-key mono"><li><i class="k-lost"></i>lost</li><li><i class="k-flag"></i>lost, and flagged</li><li><i class="k-gave"></i>gave up after ${N.retries} retries (the cost)</li></ul></figure>`;
-      return `<section class="sec sec--stats"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap"><header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>${fig}<ul class="stats">${list.items.map(tile).join('')}</ul></div></section>`;
+      return `<section class="sec sec--stats"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap"><header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header><div class="n-pin">${fig}<ul class="stats">${list.items.map(tile).join('')}</ul></div></div></section>`;
     },
     stories(b) {
       const { h, rest } = head(b, lex(b.body)), intro = rest.filter((t) => t.type === 'paragraph');

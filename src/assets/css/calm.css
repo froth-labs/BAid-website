@@ -125,7 +125,6 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 /* arrivals: headings still rise word by word; everything else is a short, plain fade */
 .fx [data-reveal] { transform: translateY(12px); filter: none; }
 .fx [data-reveal].in { transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 50ms); }
-.fx .fig-wrap[data-reveal] { transform: translateY(16px); } .fx .fig-wrap[data-reveal].in { transition-duration: .9s; transition-delay: .2s; }
 .nav-in > * { animation: none; }
 .c { transition: transform .5s var(--ease); }
 /* "Reduce motion" in the dock (html.reduce-motion, see motion.js) */

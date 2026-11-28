@@ -1,0 +1,57 @@
+/* Award-site motion patterns (logic: src/assets/js/award.js). Loaded last. Motion is keyed off html.reduce-motion. */
+
+/* ---------- page transitions: native cross-document view transitions, no router ---------- */
+@view-transition { navigation: auto; }
+.nav { view-transition-name: nav; }
+.nav .brand { view-transition-name: brand; }
+.hero h1, .pagehead h1, .doc h1 { view-transition-name: page-h; }
+::view-transition-group(nav), ::view-transition-group(brand), ::view-transition-group(page-h) { animation-duration: .5s; animation-timing-function: var(--ease-out); }
+::view-transition-old(root) { animation: vt-out .18s linear both; }
+::view-transition-new(root) { animation: vt-in .5s var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+.reduce-motion::view-transition-group(*), .reduce-motion::view-transition-old(*), .reduce-motion::view-transition-new(*) { animation: none !important; }
+.reduce-motion::view-transition-old(*) { display: none; }
+/* arriving through a transition, the heading is already there: show it while the rest waits for the motion layer */
+.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) { opacity: 1; animation: none; }
+.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) > :not(h1) { opacity: 0; }
+
+/* ---------- buttons: text roll and press ---------- */
+.btn-t { display: inline-grid; overflow: hidden; line-height: 1.3; padding-block: .1em; margin-block: -.1em; }
+.btn-t > span { grid-area: 1 / 1; text-align: center; }
+@media (hover: hover) {
+  html:not(.reduce-motion) .btn-t > span { transition: transform .45s var(--ease); }
+  html:not(.reduce-motion) .btn-t > span + span { transform: translateY(120%); }
+  html:not(.reduce-motion) .btn:hover .btn-t > span:first-child { transform: translateY(-120%); }
+  html:not(.reduce-motion) .btn:hover .btn-t > span + span { transform: none; }
+}
+html:not(.reduce-motion) .btn:active { scale: .97; }
+
+/* ---------- line reveals: masks are made by SplitText; nothing to style but the line boxes ---------- */
+.ln { display: block; }
+
+/* ---------- figure frames: edges are drawn by award.js, then removed ---------- */
+.fe { position: absolute; inset: -1px; pointer-events: none; z-index: 2; }
+.fe b { position: absolute; background: var(--line-2); }
+.fe b:nth-child(1) { left: 0; right: 0; top: 0; height: 1px; transform-origin: 0 50%; }
+.fe b:nth-child(2) { top: 0; bottom: 0; right: 0; width: 1px; transform-origin: 50% 0; }
+.fe b:nth-child(3) { left: 0; right: 0; bottom: 0; height: 1px; transform-origin: 100% 50%; }
+.fe b:nth-child(4) { top: 0; bottom: 0; left: 0; width: 1px; transform-origin: 50% 100%; }
+[data-fig]::before { opacity: var(--fa, 1); }
+[data-fig]::after { opacity: calc(.7 * var(--fa, 1)); }
+
+/* ---------- numbers and footer wordmark ---------- */
+.fc { display: inline-block; }
+.ticker-view { will-change: transform; }
+
+/* ---------- nav steps away on scroll down ---------- */
+.nav { transition: box-shadow .3s, transform .45s var(--ease); }
+html:not(.reduce-motion).nav-away .nav { transform: translateY(-100%); }
+
+/* ---------- link underlines draw from the left ---------- */
+:is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a) {
+  text-decoration: none; padding-bottom: 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(var(--line-2), var(--line-2)) 0 100% / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+}
+:is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a):is(:hover, :focus-visible) { background-size: 100% 1px, 100% 1px; }
+html:not(.reduce-motion) :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a) { transition: background-size .4s var(--ease); }

@@ -7,17 +7,10 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { initScroll } from './scroll.js';
+import { initAward, LINE_SEL } from './award.js';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-
-export function countUp(el, ms = 1100) {
-  const to = parseFloat(el.dataset.to), dec = +el.dataset.dec || 0;
-  if (reduce.matches || !isFinite(to)) { el.textContent = to.toFixed(dec); return; }
-  const t0 = performance.now();
-  const step = (now) => { const k = clamp((now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
 
 function scramble(el) {
   const final = el.dataset.final || (el.dataset.final = el.textContent), glyphs = '01/\\|_-=+<>[]';
@@ -36,9 +29,11 @@ function scramble(el) {
 // word stays in place; turning motion down mid-visit reverts the split, turning it back on splits what is left.
 const HEADINGS = '.hero h1, .pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1';
 const splits = new Map();
+// arriving through a view transition, the page heading has just morphed in from the last page: it stays as it is
+const vtHead = root.classList.contains('vt') ? document.querySelector('.hero h1, .pagehead h1, .doc h1') : null;
 function splitHeadings() {
   $$(HEADINGS).forEach((el) => {
-    if (splits.has(el) || el.closest('[data-agent]')) return;
+    if (splits.has(el) || el === vtHead || el.closest('[data-agent]')) return;
     const hero = el.matches('.hero h1'), blur = hero ? 22 : 14, side = hero ? '-.7em' : '-.45em';
     const split = SplitText.create(el, { type: 'words,chars', aria: 'auto', wordsClass: 'w', charsClass: 'c' });
     const chars = split.chars;
@@ -149,16 +144,11 @@ function pointer() {
   document.addEventListener('pointerdown', () => ring.classList.add('is-down')); document.addEventListener('pointerup', () => ring.classList.remove('is-down'));
 
   // turning motion down mid-visit lets go of anything the pointer had moved
-  reduce.addEventListener('change', () => { if (reduce.matches) $$('.node, .plan, .member, .story, .codetabs, .btn, .hero h1 .c').forEach((el) => { el.style.transform = ''; }); });
+  reduce.addEventListener('change', () => { if (reduce.matches) $$('.node, .plan, .member, .story, .codetabs, .hero h1 .c').forEach((el) => { el.style.transform = ''; }); });
   // cards tilt toward the pointer
   $$('.node, .plan, .member, .story, .codetabs').forEach((card) => {
     card.addEventListener('pointermove', (e) => { if (reduce.matches) return; const r = card.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5; card.style.transform = `perspective(1000px) rotateX(${(-v * 1.8).toFixed(2)}deg) rotateY(${(u * 2.2).toFixed(2)}deg)`; });
     card.addEventListener('pointerleave', () => { card.style.transform = ''; });
-  });
-  // buttons lean toward the pointer
-  $$('.btn:not(.btn--sm)').forEach((b) => {
-    b.addEventListener('pointermove', (e) => { if (reduce.matches) return; const r = b.getBoundingClientRect(); b.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * 5}px, ${((e.clientY - r.top) / r.height - 0.5) * 4}px)`; });
-    b.addEventListener('pointerleave', () => { b.style.transform = ''; });
   });
 }
 
@@ -168,11 +158,12 @@ export function initFx() {
   reduce.addEventListener('change', () => { if (reduce.matches) { revertHeadings(); unparallax(); } else { splitHeadings(); parallax(); } });
 
   // reveal on scroll, staggered inside each group
-  const groups = ['.hero-copy > *', '.fig-wrap', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.stat', '.nfig', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-word', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
+  const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
   $$(groups.join(',')).forEach((el) => {
-    if (el.closest('[data-agent]')) return;
+    if (el.closest('[data-agent]') || el.matches(LINE_SEL) || el === vtHead) return; // line reveals and the morphed heading: award.js
     el.setAttribute('data-reveal', ''); el.style.setProperty('--i', Math.min([...el.parentElement.children].indexOf(el), 7));
   });
+  initAward(); // start states of the line, figure, numbers and footer motion are set before .fx hides the rest
   root.classList.add('fx');
   const io = new IntersectionObserver((ents) => ents.forEach((e) => {
     if (!e.isIntersecting) return;
@@ -180,7 +171,6 @@ export function initFx() {
     e.target.classList.add('in');
     // once it has arrived, hand the element back so hover motion is not slowed by the reveal transition
     setTimeout(() => e.target.removeAttribute('data-reveal'), 1700 + (parseFloat(e.target.style.getPropertyValue('--i')) || 0) * 90);
-    $$('[data-count]', e.target).forEach((n) => countUp(n));
     $$('[data-scramble]', e.target).forEach(scramble);
   }), { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
   // two frames, so the hidden state is painted before anything is revealed

@@ -1,0 +1,186 @@
+// Award-site motion patterns: button magnet and text roll, line reveals, figure frames that draw themselves,
+// the numbers section scrubbed by scroll, the footer wordmark rising, ticker velocity, and a nav that steps aside.
+// Decoration only: with JS off or motion reduced nothing here runs and the page is complete and still.
+// Everything scroll-driven lives in one gsap.context so turning motion off mid-visit reverts it in one call.
+import { reduce } from './motion.js';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+const inAgent = (el) => el.closest('[data-agent]');
+
+export const LINE_SEL = '.pagehead .lede, .sec-body > p:not(.actions), .sec-head .sub';
+
+let ctx = null, undo = [];
+
+// ---- lines: paragraphs arrive line by line behind a mask, once (no blur) ----
+function lines(pick) {
+  $$(LINE_SEL).forEach((el) => {
+    if (inAgent(el) || !pick(el)) return;
+    let played = false, cur = null;
+    // autoSplit re-splits on resize and when fonts load; once played, the new lines are simply left in place
+    SplitText.create(el, { type: 'lines', mask: 'lines', aria: 'auto', linesClass: 'ln', autoSplit: true,
+      onSplit(self) { cur = self; if (!played) gsap.set(self.lines, { yPercent: 105 }); } });
+    ScrollTrigger.create({ trigger: el, start: 'top 88%', end: 'max', once: true, onEnter() {
+      played = true;
+      gsap.to(cur.lines, { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.07, delay: 0.1, clearProps: 'transform' });
+    } });
+  });
+}
+
+// ---- figures: the 1px frame draws clockwise, then the content wipes in (once, on entry) ----
+function figures(pick) {
+  $$('[data-fig]').forEach((el) => {
+    if (inAgent(el) || !pick(el)) return;
+    const edge = document.createElement('i');
+    edge.className = 'fe'; edge.setAttribute('aria-hidden', 'true'); edge.innerHTML = '<b></b><b></b><b></b><b></b>';
+    el.append(edge);
+    undo.push(() => edge.remove());
+    const [t, r, b, l] = edge.children, kids = [...el.children].filter((c) => c !== edge);
+    gsap.set(el, { borderColor: 'transparent', '--fa': 0 });
+    gsap.set(kids, { clipPath: 'inset(0% 100% 0% 0%)' });
+    gsap.set([t, b], { scaleX: 0 }); gsap.set([r, l], { scaleY: 0 });
+    ScrollTrigger.create({ trigger: el, start: 'top 88%', end: 'max', once: true, onEnter() {
+      gsap.timeline({ onComplete() { gsap.set(el, { clearProps: 'borderColor,--fa' }); gsap.set(kids, { clearProps: 'clipPath' }); edge.style.display = 'none'; } })
+        .to(t, { scaleX: 1, duration: 0.4, ease: 'power2.inOut' })
+        .to(r, { scaleY: 1, duration: 0.3, ease: 'power2.inOut' }, '>-0.1')
+        .to(b, { scaleX: 1, duration: 0.4, ease: 'power2.inOut' }, '>-0.1')
+        .to(l, { scaleY: 1, duration: 0.3, ease: 'power2.inOut' }, '>-0.1')
+        .to(el, { '--fa': 1, duration: 0.4, ease: 'none' }, 0.2)
+        .to(kids, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8, ease: 'power3.inOut' }, 0.7);
+    } });
+  });
+}
+
+// ---- numbers: bars and count-ups scrubbed by scroll while the block is pinned (desktop), played once on phones ----
+function numbers() {
+  const pin = $('.n-pin');
+  if (!pin) return;
+  const bars = $$('.ntrack i', pin), counts = $$('[data-count]', pin);
+  const navH = parseFloat(getComputedStyle(root).getPropertyValue('--nav-h')) || 60;
+  const build = (scrollTrigger) => {
+    const tl = gsap.timeline({ scrollTrigger, paused: !!scrollTrigger ? false : true });
+    tl.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'power2.out', stagger: 0.2 }, 0);
+    counts.forEach((el, i) => {
+      const to = parseFloat(el.dataset.to), dec = +el.dataset.dec || 0, o = { v: 0 };
+      tl.fromTo(o, { v: 0 }, { v: to, duration: 1.2, ease: 'power2.out', onUpdate() { el.textContent = o.v.toFixed(dec); } }, 0.3 + i * 0.25);
+      undo.push(() => { el.textContent = to.toFixed(dec); });
+    });
+    return tl;
+  };
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 900px) and (hover: hover) and (pointer: fine)', () => {
+    if (pin.offsetHeight + navH + 40 > innerHeight) { playOnce(); return; } // does not fit under the nav: no pin
+    build({ trigger: pin, start: `top top+=${navH + 16}`, end: `+=${Math.round(innerHeight * 0.8)}`, pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true });
+  });
+  mm.add('(max-width: 899px), (hover: none), (pointer: coarse)', playOnce);
+  function playOnce() {
+    const tl = build(null);
+    ScrollTrigger.create({ trigger: pin, start: 'top 75%', end: 'max', once: true, onEnter: () => tl.play() });
+  }
+}
+
+// ---- footer wordmark: letters rise in, staggered, scrubbed ----
+function footWord() {
+  const word = $('.foot-word span');
+  if (!word) return;
+  const split = SplitText.create(word, { type: 'chars', charsClass: 'fc', aria: 'none' });
+  gsap.fromTo(split.chars, { yPercent: 55, opacity: 0 }, { yPercent: 0, opacity: 1, ease: 'none', stagger: 0.18, immediateRender: true,
+    scrollTrigger: { trigger: '.foot-word', start: 'top 100%', end: 'top 68%', scrub: 0.6 } });
+}
+
+// ---- ticker: speeds up and leans with scroll velocity, then settles ----
+function ticker() {
+  const view = $('.ticker-view'), track = $('.ticker-track');
+  if (!view || !track) return;
+  const anim = track.getAnimations()[0];
+  if (!anim) return;
+  const p = { k: 0 };
+  const apply = () => { anim.playbackRate = 1 + Math.abs(p.k) * 5; gsap.set(view, { skewX: -p.k * 4 }); };
+  const to = gsap.quickTo(p, 'k', { duration: 0.7, ease: 'power3.out', onUpdate: apply });
+  const settle = gsap.delayedCall(0.12, () => to(0));
+  ScrollTrigger.create({ trigger: '.ticker', start: 'top bottom', end: 'bottom top', onUpdate(self) { to(clamp(self.getVelocity() / 2400, -1, 1)); settle.restart(true); } });
+  undo.push(() => { anim.playbackRate = 1; });
+}
+
+// ---- nav: steps away on scroll down, returns on scroll up; never while a menu, the palette or chat is open or focus is inside it ----
+let navOff = null;
+function navHide() {
+  const nav = $('.nav');
+  if (!nav || navOff) return;
+  let last = scrollY, tick = false;
+  const open = () => $('[aria-expanded="true"]', nav) || document.querySelector('#sheet:not([hidden]), #chat-panel:not([hidden]), .pal:not([hidden])');
+  const show = () => root.classList.remove('nav-away');
+  const frame = () => {
+    tick = false;
+    const y = scrollY, d = y - last;
+    if (Math.abs(d) < 6) return;
+    last = y;
+    if (y < 140 || d < 0 || nav.matches(':focus-within') || open()) show(); else root.classList.add('nav-away');
+  };
+  const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(frame); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  nav.addEventListener('focusin', show);
+  navOff = () => { removeEventListener('scroll', onScroll); nav.removeEventListener('focusin', show); show(); navOff = null; };
+}
+
+// ---- buttons: magnetic pull (primary CTAs, fine pointers, at most 6px) and a text roll ----
+function buttons() {
+  $$('.btn').forEach((b) => {
+    if (b.dataset.rolled || b.hasAttribute('data-copy-md') || ![...b.childNodes].every((n) => n.nodeType === 3) || !b.textContent.trim()) return;
+    const label = b.textContent.trim();
+    b.dataset.rolled = '1';
+    b.innerHTML = '<span class="btn-t"><span></span><span aria-hidden="true"></span></span>';
+    b.firstChild.children[0].textContent = label; b.firstChild.children[1].textContent = label;
+  });
+  if (!fine.matches) return;
+  $$('.btn:not(.btn--quiet):not(.btn--sm)').forEach((b) => {
+    const qx = gsap.quickTo(b, 'x', { duration: 0.5, ease: 'power3.out' }), qy = gsap.quickTo(b, 'y', { duration: 0.5, ease: 'power3.out' });
+    b.addEventListener('pointermove', (e) => {
+      if (reduce.matches) return;
+      const r = b.getBoundingClientRect();
+      qx(clamp(((e.clientX - (r.left + r.width / 2)) / r.width) * 12, -6, 6)); qy(clamp(((e.clientY - (r.top + r.height / 2)) / r.height) * 12, -6, 6));
+    });
+    b.addEventListener('pointerleave', () => { qx(0); qy(0); });
+    reduce.addEventListener('change', () => { if (reduce.matches) gsap.set(b, { x: 0, y: 0 }); });
+  });
+}
+
+// the live sections below the hero change the page height after this runs, which would leave pin and scrub positions stale
+let ro = null;
+function watchHeight() {
+  let h = document.body.offsetHeight, t = 0;
+  ro = new ResizeObserver(() => { const n = document.body.offsetHeight; if (Math.abs(n - h) < 3) return; h = n; clearTimeout(t); t = setTimeout(() => ScrollTrigger.refresh(), 250); });
+  ro.observe(document.body);
+}
+function start() {
+  if (ctx) return;
+  // the first screen is set up now (it must be hidden before .fx lands); the rest waits for an idle moment to keep load work small
+  const top = $$('main > *').slice(0, 2); // no layout reads here: the first two blocks are the first screen
+  const near = (el) => top.some((b) => b.contains(el));
+  ctx = gsap.context(() => { lines(near); figures(near); });
+  const later = () => { if (ctx) ctx.add(() => { lines((el) => !near(el)); figures((el) => !near(el)); numbers(); footWord(); ticker(); ScrollTrigger.refresh(); }); if (ctx) { navHide(); watchHeight(); } };
+  // below-the-fold setup waits for the first scroll or touch (or a few seconds) so it never competes with the first paint
+  let done = false, t = 0;
+  const go = () => { if (done) return; done = true; clearTimeout(t); ['scroll', 'wheel', 'touchstart', 'keydown'].forEach((e) => removeEventListener(e, go)); later(); };
+  ['scroll', 'wheel', 'touchstart', 'keydown'].forEach((e) => addEventListener(e, go, { passive: true, once: true }));
+  t = setTimeout(go, 4000);
+}
+function stop() {
+  if (!ctx) return;
+  ctx.revert(); ctx = null;
+  undo.forEach((f) => f()); undo = [];
+  if (navOff) navOff();
+  if (ro) { ro.disconnect(); ro = null; }
+}
+
+export function initAward() {
+  setTimeout(buttons, 3500);
+  if (!reduce.matches) start();
+  reduce.addEventListener('change', () => (reduce.matches ? stop() : start()));
+}

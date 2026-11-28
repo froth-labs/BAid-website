@@ -290,9 +290,6 @@ html:not(.js) .g-state { display: none; } /* it narrates the clock; without one,
 .k-lost { background: var(--accent); }
 .k-flag { background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
 .k-gave { background: repeating-linear-gradient(-55deg, var(--muted) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--muted); }
-.fx .nfig[data-reveal]:not(.in) .ntrack i { transform: scaleX(0); }
-.fx .nfig.in .ntrack i { transition: transform 1.3s var(--ease-out) calc(var(--r, 0) * 320ms + 350ms); }
-.fx .nfig.in .n-gave { transition-delay: calc(var(--r, 0) * 320ms + 1100ms); }
 .sec--stats .stat-n, .sec--stats .stat:nth-child(n) .stat-n { color: var(--fg); }
 .sec--stats .stat:first-child .stat-n { color: var(--accent); }
 .sec--stats .stat:nth-child(4) .stat-l { color: var(--fg); }
@@ -417,3 +414,13 @@ html.lenis, html.lenis body { height: auto; }
 /* footer registration mark */
 .foot-frame { position: relative; }
 .reg { position: absolute; top: 14px; right: clamp(18px, 3vw, 40px); color: var(--muted); opacity: .8; pointer-events: none; }
+
+/* ---------- hero paragraph paints at once (it is the page's LCP element on phones) ---------- */
+/* Everything else in the hero still waits for the motion layer; this paragraph is never hidden, it
+   only rises a few pixels with CSS, so the largest paint does not wait for JavaScript. */
+.js:not(.fx) .hero-copy, .vt.js:not(.fx) .hero-copy { opacity: 1; animation: none; }
+.js:not(.fx) .hero-copy > :not(.lede) { opacity: 0; animation: show-anyway 0s linear 2.5s forwards; }
+.vt.js:not(.fx) .hero-copy > :not(h1):not(.lede) { opacity: 0; }
+.hero-copy > .lede { opacity: 1; }
+html:not(.reduce-motion) .hero-copy > .lede { animation: lede-rise .9s var(--ease-out) both; }
+@keyframes lede-rise { from { transform: translate3d(0, 14px, 0); } }
