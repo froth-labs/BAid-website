@@ -6,3 +6,4 @@ data/waitlist.jsonl
 design/research/
 .DS_Store
 .wrangler/
+media-raw/
