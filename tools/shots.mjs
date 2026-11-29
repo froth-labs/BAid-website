@@ -32,7 +32,6 @@ for (const vp of vps) for (const theme of themes) {
   // ---- home ----
   await page.goto(base + '/', { waitUntil: 'networkidle0' });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForSelector('.fig.is-3d', { timeout: flags.reduce || flags.nowebgl ? 1500 : 6000 }).catch(() => log.push(`[${vp}/${theme}] 3D mark did not start (SVG fallback shown)`));
   if (want('hero')) {
     await demo(0); await wait(2600); await page.screenshot({ path: name('home-00-hero-behind') });
     await demo(1); await wait(2600); await page.screenshot({ path: name('home-00-hero-ahead') });

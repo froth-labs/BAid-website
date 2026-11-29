@@ -42,8 +42,6 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .sec-head--wide .sub { max-width: 34em; }
 .ticker { padding-block: 34px; }
 .flow { margin-top: clamp(56px, 7vw, 104px); }
-.node { padding: 28px 28px 32px; border-color: var(--line); }
-.node--baid { border-color: var(--spot); }
 .story, .member, .console, .codetabs, .plan, .code, .table-wrap { border-color: var(--line); }
 .story { padding: clamp(24px, 3.4vw, 44px); }
 .story-tabs { margin-top: 44px; } .story-tabs button { padding: 20px 0; }

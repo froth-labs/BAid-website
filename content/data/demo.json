@@ -35,20 +35,7 @@
         "name": "protect",
         "outcome": "A's write refused. A read again and wrote on top. Nothing lost in this example."
       }
-    ],
-    "say": {
-      "start": "record: plan is basic",
-      "aRead": "agent A: reads the record, plan is basic",
-      "bRead": "agent B: reads the record",
-      "bWrite": "agent B: writes plan: pro",
-      "aWrite": "agent A: writes from its old copy, plan: basic",
-      "lost": "record: plan is basic again. B's change is gone",
-      "flag": "guard: stale write flagged, changed by agent B",
-      "refused": "guard: refused, A's copy is out of date",
-      "aReread": "agent A: reads again, plan is pro",
-      "aWrite2": "agent A: writes on top, plan stays pro",
-      "kept": "record: plan is pro. Nothing lost in this example"
-    }
+    ]
   },
   "check": {
     "_readme": "EXAMPLE write checks for the approach diagram (fig. 2). Version numbers are example identifiers, not measurements.",

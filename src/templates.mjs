@@ -196,12 +196,13 @@ function renderBlocks(page, ctx) {
     diagram(b) {
       const { h, rest } = head(b, lex(b.body));
       const nodes = rest.find((t) => t.type === 'list' && t.ordered), paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list' && !t.ordered);
-      const ck = ctx.demo.check, chk = `<div class="chk" data-fig="fig. 2 — the check, example" aria-hidden="true"><span class="fig-ref mono">record ${esc(ck.record)} · v${ck.latest}</span><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
-      const node = (it, i) => `<article class="node spot${i === 1 ? ' node--baid' : ''}"><span class="num mono">${String(i + 1).padStart(2, '0')}</span>${i === 1 ? `<span class="node-mark" data-follow>${markSvg(ctx.lg, { cls: 'mark--follow', follow: true })}</span>` : ''}<div class="node-text">${html(it.tokens)}</div>${i === 1 ? chk : ''}</article>`;
+      const ck = ctx.demo.check, chk = `<div class="chk" aria-hidden="true"><p class="chk-t mono"><span>fig. 2 — the check, example</span><span>record ${esc(ck.record)} · v${ck.latest}</span></p><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
+      const node = (it, i) => `<article class="node spot${i === 1 ? ' node--baid' : ''}"><span class="num mono">${String(i + 1).padStart(2, '0')}</span>${i === 1 ? `<span class="node-mark" data-follow>${markSvg(ctx.lg, { cls: 'mark--follow', follow: true })}</span>` : ''}<div class="node-text">${html(it.tokens)}</div></article>`;
       const wire = (dir) => `<div class="wire wire--${dir}" aria-hidden="true"><i></i><i></i><i></i></div>`;
       return `<section class="sec sec--diagram"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap">
         <header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${paras.slice(0, 1).map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>
         <div class="flow" data-flow>${nodes.items.map((it, i) => (i ? wire(i === 1 ? 'a' : 'b') : '') + node(it, i)).join('')}</div>
+        ${chk}
         ${paras.slice(1).map((p) => `<p class="chk-cap mono">${inline(p.tokens)}</p>`).join('')}
         ${points ? `<ul class="points points--cols">${points.items.map((it) => `<li>${html(it.tokens)}</li>`).join('')}</ul>` : ''}
       </div></section>`;
@@ -221,7 +222,7 @@ function renderBlocks(page, ctx) {
       const tabs = ctx.stories.map((st, i) => `<button type="button" role="tab" id="st-${st.id}" aria-controls="sp-${st.id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${esc(st.name)}<i class="story-prog" aria-hidden="true"></i></button>`).join('');
       const panels = ctx.stories.map((st, i) => `<div class="story spot${i ? '' : ' is-on'}" role="tabpanel" id="sp-${st.id}" aria-labelledby="st-${st.id}"${i ? ' hidden' : ''}>
           <h3 class="story-name">${esc(st.name)}</h3><p class="story-line">${esc(st.line)}</p><p class="story-mem mono">example record: ${esc(st.record)}</p>
-          <div class="sm-pair" data-fig="fig. 5 — illustrative">${storyTimeline(st, false)}${storyTimeline(st, true)}</div>
+          <div class="sm-pair">${storyTimeline(st, false)}${storyTimeline(st, true)}</div>
           <p class="st-out st-out--off"><span class="mono">without Guard</span>${esc(st.off)}</p>
           <p class="st-out st-out--on"><span class="mono">with Guard</span>${esc(st.on)}</p>
         </div>`).join('');
@@ -266,7 +267,7 @@ function renderBlocks(page, ctx) {
   // JavaScript), and the script replays it on a clock. Times come from content/data/demo.json (guard).
   function figure(b) {
     const t = lex(b.body), h = t.find((x) => x.type === 'heading'), rest = t.filter((x) => x !== h);
-    const g = ctx.demo.guard, E = g.events, END = g.end, S = g.segs, title = inline(h.tokens).replace(/^Figure 1\.\s*/, '');
+    const g = ctx.demo.guard, E = g.events, END = g.end, S = g.segs;
     const frame = `fig. 1 — ${h.text.replace(/^Figure 1\.\s*/, '').replace(/[*_`]/g, '').toLowerCase()}`;
     const P = (x) => ((x / END) * 100).toFixed(2) + '%', n = (x) => +x.toFixed(2);
     const ALL = 'off report protect', LOST = 'off report';
@@ -296,14 +297,8 @@ function renderBlocks(page, ctx) {
       seg('is-a', 'protect', E.aWrite2, END, S.aTop),
     ].join('');
     const outAt = { off: E.aWrite + 0.7, report: E.aWrite + 0.5, protect: E.aWrite2 + 0.7 };
-    const data = JSON.stringify({ events: E, end: END, say: g.say }).replace(/</g, '\\u003c');
-    return `<div class="fig-wrap g-wrap" data-fig="${esc(frame)}"><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-labelledby="fig1-cap">
-        <div class="g-stage" data-stage>
-          ${markSvg(ctx.lg, { cls: 'mark--stage', viewBox: '81.4 45.6 860 860' })}
-          <canvas class="fig-canvas" data-mark-canvas aria-hidden="true"></canvas>
-          <p class="g-state mono" aria-hidden="true"><span class="dot"></span><span data-state>${esc(g.say.start)}</span></p>
-          <p class="g-rec mono" aria-hidden="true">${esc(g.record)}</p>
-        </div>
+    const data = JSON.stringify({ events: E, end: END }).replace(/</g, '\\u003c');
+    return `<div class="fig-wrap g-wrap" data-fig="${esc(frame)}"><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-label="${esc(frame)}">
         <div class="g-ctl" role="radiogroup" aria-labelledby="g-ctl-name">
           <span class="g-ctl-name mono" id="g-ctl-name">BAiD Guard</span>
           <span class="g-seg3">${g.modes.map((m, i) => `<label class="g-opt"><input type="radio" name="guard" value="${m.id}"${i ? '' : ' checked'} aria-describedby="g-out-${m.id}"><span>${esc(m.name)}</span></label>`).join('')}<i class="g-thumb" aria-hidden="true"></i></span>
@@ -312,17 +307,16 @@ function renderBlocks(page, ctx) {
         <div class="g-trace" aria-hidden="true">
           <div class="g-names mono"><span data-row="a">agent A</span><span data-row="b">agent B</span><span data-row="g" data-modes="report protect">guard</span><span data-row="r">record</span></div>
           <div class="g-plot"><i class="g-guard" data-modes="report protect"></i>${items}<i class="g-head"></i></div>
-          <div class="g-foot mono"><ul class="g-key"><li><i class="k-dot"></i>read</li><li><i class="k-w"></i>write</li><li data-modes="report protect"><i class="k-stale"></i>out of date</li><li data-modes="off report"><i class="k-lost"></i>lost</li></ul><span>${esc(g.label)}</span></div>
         </div>
         <div class="g-outs">${g.modes.map((m) => `<p class="g-out g-out--${m.id} mono" id="g-out-${m.id}" data-modes="${m.id}" data-at="${n(outAt[m.id])}">${esc(m.outcome)}</p>`).join('')}</div>
-        <figcaption id="fig1-cap"><span class="mono">Fig. 1</span> ${title}. <span class="illus">${esc(g.label)}</span>
+        <div class="g-foot mono"><span class="illus">${esc(g.label)}</span>
           <details class="fig-text"><summary>Read this figure as text</summary><div class="prose">${html(rest)}</div></details>
-        </figcaption>
+        </div>
         <script type="application/json" data-guard-data>${data}</script>
       </figure></div>`;
   }
 
-  // Background art slots and the section index rail (decorative, aria-hidden). Art renders only when
+  // Background art slots (decorative, aria-hidden). Art renders only when
   // src/assets/media/<id>.avif|.webp exist (tools/media.mjs); see ctx.art in build.mjs.
   const ART = (b) => (b.type === 'hero' ? 'hero-bg' : b.type === 'explainer' && b.attrs.id === 'problem' ? 'problem' : b.type === 'diagram' && b.attrs.id === 'approach' ? 'guard'
     : b.type === 'section' && b.attrs.id === 'next' ? 'bg-next' : b.type === 'stats' && b.attrs.id === 'numbers' ? 'bg-numbers' : b.type === 'waitlist' ? 'bg-waitlist' : null);
@@ -339,16 +333,10 @@ function renderBlocks(page, ctx) {
     if (!R[b.type]) throw new Error(`No template for block type "${b.type}" in ${page.name}.md`);
     items.push({ b, html: R[b.type](b) });
   }
-  const numbered = items.filter((x) => /^<section class="(sec|scrolly)\b/.test(x.html)).length;
-  let railN = 0;
   const out = items.map(({ b, html: h }) => {
     const art = page.name === 'index' ? picture(ART(b) || '') : '';
-    const rail = page.name === 'index' && /^<section class="(sec|scrolly)\b/.test(h) ? `<div class="rail mono" aria-hidden="true"><span>${String(++railN).padStart(2, '0')} / ${String(numbered).padStart(2, '0')}</span><i></i></div>` : '';
-    if (!art && !rail) return h;
-    // In the scroll scene the rail rides inside the sticky stage, or the stage would cover it.
-    const sticky = rail && h.includes('<div class="scrolly-sticky">');
-    const out = h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls}${art ? ' has-art' : ''}"${rest}>${sticky ? '' : rail}${art}`);
-    return sticky ? out.replace('<div class="scrolly-sticky">', `<div class="scrolly-sticky">${rail}`) : out;
+    if (!art) return h;
+    return h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls} has-art"${rest}>${art}`);
   });
   const faqBlock = page.blocks.find((b) => b.type === 'faq');
   const faq = !faqBlock ? [] : splitBy(lex(faqBlock.body), 3).filter((c) => c.head).map((c) => ({ q: c.head.text, a: c.body.map((t) => t.text || '').join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '') }));
