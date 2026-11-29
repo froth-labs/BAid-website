@@ -24,7 +24,7 @@ function lines(pick) {
     if (inAgent(el) || !pick(el)) return;
     let played = false, cur = null;
     // autoSplit re-splits on resize and when fonts load; once played, the new lines are simply left in place
-    SplitText.create(el, { type: 'lines', mask: 'lines', aria: 'auto', linesClass: 'ln', autoSplit: true,
+    SplitText.create(el, { type: 'lines', mask: 'lines', aria: 'none', linesClass: 'ln', autoSplit: true, // lines are plain spans: screen readers read the paragraph and its links as usual
       onSplit(self) { cur = self; if (!played) gsap.set(self.lines, { yPercent: 105 }); } });
     ScrollTrigger.create({ trigger: el, start: 'top 88%', end: 'max', once: true, onEnter() {
       played = true;

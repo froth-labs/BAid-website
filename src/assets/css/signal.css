@@ -398,3 +398,10 @@ html:not(.reduce-motion) .hero-copy > .lede { animation: lede-rise .9s var(--eas
 .chk { border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 24px 8px; } /* fig. 2 framed like the other figures */
 .team-cta a { line-height: 1.2; padding-block: 10px; }                    /* "Message us" pill was clipped at the bottom */
 body:has(.plans) .pagehead { padding-bottom: clamp(24px, 4vw, 48px); }    /* pricing: no dead band above the plans */
+
+/* ---------- WCAG 2.2 AA re-audit (2026-11-29) ---------- */
+/* 2.5.8: every small text control is at least 24px tall */
+.fig-text > summary, .g-foot summary, .foot-gh, .nav-login { display: inline-flex; align-items: center; min-height: 24px; }
+/* 2.2.2: the ticker pauses while it is hovered or holds focus (the footer switch stops it everywhere) */
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

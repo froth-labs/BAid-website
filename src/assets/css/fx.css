@@ -1,6 +1,6 @@
 /* Motion, colour and the newer sections. Green means live. Amber means waiting. */
 :root, :root[data-theme="dark"] { --wait: #FF4F1A; --tint-live: rgba(242, 237, 228, .06); --tint-wait: rgba(255, 79, 26, .10); }
-:root[data-theme="light"] { --wait: #C2370A; --tint-live: rgba(10, 10, 11, .05); --tint-wait: rgba(194, 55, 10, .09); }
+:root[data-theme="light"] { --wait: #B03008; --tint-live: rgba(10, 10, 11, .05); --tint-wait: rgba(194, 55, 10, .09); }
 @property --beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .c-wait { color: var(--wait); } .c-live { color: var(--accent); }
 

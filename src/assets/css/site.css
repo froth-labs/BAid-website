@@ -24,7 +24,7 @@
   --surface: #EAE4D9; --surface-2: #DFD8CB;
   --line: #DAD3C6; --line-2: #C4BCAD;
   --mark: #0A0A0B; --echo-1: #9F978A; --echo-2: #C6BBA8;
-  --accent: #C2370A;
+  --accent: #B03008;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -97,7 +97,7 @@ function storyTimeline(st, on) {
 function renderBlocks(page, ctx) {
   const m = makeMarked(ctx.site);
   const inline = (tokens) => m.Parser.parseInline(tokens, m.defaults);
-  const html = (tokens) => { const list = Object.assign([...tokens], { links: {} }); return m.parser(list).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>'); };
+  const html = (tokens) => { const list = Object.assign([...tokens], { links: {} }); return m.parser(list).replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>').replace(/<\/table>/g, '</table></div>'); };
   const lex = (body) => { const t = m.lexer(body); m.walkTokens(t, m.defaults.walkTokens); return t.filter((x) => x.type !== 'space'); };
   let n = 0; let formId = 0;
   const label = (b) => (b.attrs.label ? `<p class="label mono"><span>${String(++n).padStart(2, '0')}</span><span class="sr">${esc(b.attrs.label)}</span><span aria-hidden="true" data-scramble>${esc(b.attrs.label)}</span></p>` : '');

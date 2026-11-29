@@ -2,7 +2,7 @@
 
 /* ---------- the light that follows the pointer: green on ink, warm orange on cream ---------- */
 :root, :root[data-theme="dark"] { --glow: rgba(255, 79, 26, .05); --spot: #FF4F1A; --ambient: rgba(0, 0, 0, 0); }
-:root[data-theme="light"] { --glow: rgba(194, 55, 10, .05); --spot: #C2370A; --ambient: rgba(0, 0, 0, 0); }
+:root[data-theme="light"] { --glow: rgba(194, 55, 10, .05); --spot: #B03008; --ambient: rgba(0, 0, 0, 0); }
 .aura { width: 680px; height: 680px; margin: -340px 0 0 -340px; background: radial-gradient(closest-side, var(--glow), transparent 72%); }
 .spot::before { background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 68%); }
 .spot::after { background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%); }
