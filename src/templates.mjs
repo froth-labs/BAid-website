@@ -345,7 +345,10 @@ function renderBlocks(page, ctx) {
     const art = page.name === 'index' ? picture(ART(b) || '') : '';
     const rail = page.name === 'index' && /^<section class="(sec|scrolly)\b/.test(h) ? `<div class="rail mono" aria-hidden="true"><span>${String(++railN).padStart(2, '0')} / ${String(numbered).padStart(2, '0')}</span><i></i></div>` : '';
     if (!art && !rail) return h;
-    return h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls}${art ? ' has-art' : ''}"${rest}>${rail}${art}`);
+    // In the scroll scene the rail rides inside the sticky stage, or the stage would cover it.
+    const sticky = rail && h.includes('<div class="scrolly-sticky">');
+    const out = h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls}${art ? ' has-art' : ''}"${rest}>${sticky ? '' : rail}${art}`);
+    return sticky ? out.replace('<div class="scrolly-sticky">', `<div class="scrolly-sticky">${rail}`) : out;
   });
   const faqBlock = page.blocks.find((b) => b.type === 'faq');
   const faq = !faqBlock ? [] : splitBy(lex(faqBlock.body), 3).filter((c) => c.head).map((c) => ({ q: c.head.text, a: c.body.map((t) => t.text || '').join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '') }));
