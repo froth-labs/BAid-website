@@ -67,7 +67,7 @@ function numbers() {
     const tl = gsap.timeline({ scrollTrigger, paused: !!scrollTrigger ? false : true });
     tl.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'power2.out', stagger: 0.2 }, 0);
     counts.forEach((el, i) => {
-      const to = parseFloat(el.dataset.to), dec = +el.dataset.dec || 0, o = { v: 0 };
+      const to = parseFloat(el.dataset.to); if (!Number.isFinite(to)) return; const dec = +el.dataset.dec || 0, o = { v: 0 };
       tl.fromTo(o, { v: 0 }, { v: to, duration: 1.2, ease: 'power2.out', onUpdate() { el.textContent = o.v.toFixed(dec); } }, 0.3 + i * 0.25);
       undo.push(() => { el.textContent = to.toFixed(dec); });
     });
@@ -105,7 +105,7 @@ function ticker() {
   const to = gsap.quickTo(p, 'k', { duration: 0.7, ease: 'power3.out', onUpdate: apply });
   const settle = gsap.delayedCall(0.12, () => to(0));
   ScrollTrigger.create({ trigger: '.ticker', start: 'top bottom', end: 'bottom top', onUpdate(self) { to(clamp(self.getVelocity() / 2400, -1, 1)); settle.restart(true); } });
-  undo.push(() => { anim.playbackRate = 1; });
+  undo.push(() => { anim.playbackRate = 1; gsap.set(view, { skewX: 0 }); });
 }
 
 // ---- nav: steps away on scroll down, returns on scroll up; never while a menu, the palette or chat is open or focus is inside it ----

@@ -94,7 +94,7 @@ function pointer() {
   ring.innerHTML = '<span class="cursor-ring"><i></i></span>'; const hoop = ring.firstChild;
   document.body.append(aura, ring);
   let x = innerWidth / 2, y = innerHeight / 3, ax = x, ay = y, rx = x, ry = y, raf = 0, live = false;
-  const followers = $$('[data-follow]'), letters = $$('.hero h1 .c');
+  const followers = $$('[data-follow]'); let letters = [];
   let rects = [];
   // the lit patch of the background field: only this small element moves, and its tiles are
   // shifted back by the same amount so the marks stay put on the page
@@ -105,7 +105,7 @@ function pointer() {
     litTiles.style.webkitMaskPosition = litTiles.style.maskPosition = `${-ox}px ${-oy}px, ${12 - ox}px ${12 - oy}px`;
   };
   addEventListener('scroll', () => { if (live) litField(); }, { passive: true });
-  const measure = () => { rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + scrollY]; }); };
+  const measure = () => { letters = $$('.hero h1 .c'); rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + scrollY]; }); };
   const loop = () => {
     raf = 0;
     ax += (x - ax) * 0.07; ay += (y - ay) * 0.07; rx += (x - rx) * 0.22; ry += (y - ry) * 0.22;
@@ -122,8 +122,7 @@ function pointer() {
     if (!raf) raf = requestAnimationFrame(loop);
     const t = e.target.closest ? e.target : null;
     const hot = t && t.closest('a, button, summary, input, [role="tab"], label');
-    const stage = t && t.closest('[data-stage]');
-    ring.classList.toggle('is-hot', !!hot && !stage); ring.classList.toggle('is-drag', !!stage);
+    ring.classList.toggle('is-hot', !!hot);
     // spotlight inside cards
     const card = t && t.closest('.spot');
     if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', `${x - r.left}px`); card.style.setProperty('--my', `${y - r.top}px`); }
@@ -152,10 +151,12 @@ function pointer() {
   });
 }
 
+// Decoration only: if one piece throws, log it and keep going, so the reveal setup below still runs.
+const safely = (name, fn) => { try { fn(); } catch (e) { console.warn(`motion: ${name} unavailable`, e); } };
 export function initFx() {
-  initScroll();
-  if (!reduce.matches) { splitHeadings(); parallax(); }
-  reduce.addEventListener('change', () => { if (reduce.matches) { revertHeadings(); unparallax(); } else { splitHeadings(); parallax(); } });
+  safely('smooth scroll', initScroll);
+  if (!reduce.matches) { safely('heading reveals', splitHeadings); safely('parallax', parallax); }
+  reduce.addEventListener('change', () => { if (reduce.matches) { safely('heading reveals', revertHeadings); safely('parallax', unparallax); } else { safely('heading reveals', splitHeadings); safely('parallax', parallax); } });
 
   // reveal on scroll, staggered inside each group
   const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
@@ -163,7 +164,7 @@ export function initFx() {
     if (el.closest('[data-agent]') || el.matches(LINE_SEL) || el === vtHead) return; // line reveals and the morphed heading: award.js
     el.setAttribute('data-reveal', ''); el.style.setProperty('--i', Math.min([...el.parentElement.children].indexOf(el), 7));
   });
-  initAward(); // start states of the line, figure, numbers and footer motion are set before .fx hides the rest
+  safely('page motion', initAward); // start states of the line, figure, numbers and footer motion are set before .fx hides the rest
   root.classList.add('fx');
   const io = new IntersectionObserver((ents) => ents.forEach((e) => {
     if (!e.isIntersecting) return;

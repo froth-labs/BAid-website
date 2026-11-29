@@ -392,3 +392,9 @@ html.lenis, html.lenis body { height: auto; }
 .hero-copy > .lede { opacity: 1; }
 html:not(.reduce-motion) .hero-copy > .lede { animation: lede-rise .9s var(--ease-out) both; }
 @keyframes lede-rise { from { transform: translate3d(0, 14px, 0); } }
+
+/* ---------- unslop polish (2026-11-29) ---------- */
+.node-mark { margin: 4px 0 16px -6px; }                                  /* air between the Guard mark and its title */
+.chk { border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 24px 8px; } /* fig. 2 framed like the other figures */
+.team-cta a { line-height: 1.2; padding-block: 10px; }                    /* "Message us" pill was clipped at the bottom */
+body:has(.plans) .pagehead { padding-bottom: clamp(24px, 4vw, 48px); }    /* pricing: no dead band above the plans */

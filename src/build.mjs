@@ -83,14 +83,18 @@ function standaloneSvg(lg, { top, e1, e2, bg }) {
 export const ART_IDS = ['hero-bg', 'problem', 'guard', 'bg-next', 'bg-numbers', 'bg-waitlist'];
 async function artSlots(out) {
   const dir = path.join(ROOT, 'src/assets/media'), art = {};
+  if (!fs.existsSync(dir)) return art; // no art yet: the site is complete without it, and sharp is not needed
+  const { default: sharp } = await import('sharp');
   for (const id of ART_IDS) {
     const files = [];
-    const { default: sharp } = await import('sharp');
     for (const ext of ['avif', 'webp']) for (const suffix of ['', '-2800']) {
       const f = path.join(dir, `${id}${suffix}.${ext}`);
       if (fs.existsSync(f)) files.push({ name: `${id}${suffix}.${ext}`, ext, w: (await sharp(f).metadata()).width });
     }
-    if (!files.some((f) => f.ext === 'avif' && f.name === `${id}.avif`) || !files.some((f) => f.name === `${id}.webp`)) continue;
+    if (!files.some((f) => f.ext === 'avif' && f.name === `${id}.avif`) || !files.some((f) => f.name === `${id}.webp`)) {
+      if (files.length) console.warn(`[build] art for ${id} is incomplete (needs ${id}.avif and ${id}.webp); skipped. Rerun node tools/media.mjs ${id}.`);
+      continue;
+    }
     const m = await sharp(path.join(dir, `${id}.webp`)).metadata();
     fs.mkdirSync(path.join(out, 'assets/media'), { recursive: true });
     for (const f of files) fs.copyFileSync(path.join(dir, f.name), path.join(out, 'assets/media', f.name));
@@ -187,7 +191,7 @@ export async function build(opts = {}) {
 
   // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
-  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); }
+  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else { console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); if (mode === 'launch') process.exitCode = 1; } }
   const art = await artSlots(out);
   const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, art, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 

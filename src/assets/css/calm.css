@@ -20,10 +20,7 @@
 @keyframes breathe { 50% { scale: 1.22; opacity: .18; } }
 .cursor.is-hot .cursor-ring::before { transform: scale(1.7); background: var(--glow); opacity: 1; }
 .cursor.is-hot .cursor-ring i { animation-duration: 2.2s, 1.2s; }
-.cursor.is-drag .cursor-ring::before { transform: scale(1.9); background: var(--spot); opacity: 1; }
-.cursor.is-drag .cursor-ring i { inset: -18px; opacity: .9; animation-duration: 3s, 1.4s; }
 .cursor.is-down .cursor-ring::before { transform: scale(.7); }
-.cursor.is-drag.is-down .cursor-ring::before { transform: scale(1.5); }
 .cursor::after { color: #0A0A0B; }
 /* the round chat button floats and sends out a ring now and then */
 .chat-btn { animation: bob 5s ease-in-out infinite; }
@@ -77,7 +74,6 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
   .lede { max-width: 27em; font-size: clamp(1.06rem, 1.45vw, 1.24rem); }
   .fig-control { padding: 16px 20px; } .trace { padding: 20px 20px 18px; } .trace-lane + .trace-lane { margin-top: 9px; } .trace-track { height: 18px; }
   .fig-stats > div { padding: 16px 20px 18px; } .fig figcaption { padding: 14px 20px 16px; }
-  .fig-state { left: 20px; top: 18px; }
 }
 @media (max-width: 980px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(44px, 9vw, 72px); }
@@ -110,8 +106,7 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .caret { animation: none; }
 .chat-btn { animation: none; } .chat-btn::after { display: none; }
 .cursor-ring i { animation: orbit 16s linear infinite; opacity: .4; }
-.cursor.is-hot .cursor-ring i, .cursor.is-drag .cursor-ring i { animation-duration: 16s; }
-.fig-state.is-wait .dot, .scene-state[data-s="wait"] .dot { animation: none; }
+.cursor.is-hot .cursor-ring i { animation-duration: 16s; }
 .road .is-now .road-dot { animation: none; box-shadow: 0 0 0 5px var(--tint-live); }
 .codetabs pre code::after { animation: none; }
 .ticker-track { animation-duration: 90s; }

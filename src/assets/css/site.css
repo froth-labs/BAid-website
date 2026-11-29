@@ -100,21 +100,6 @@ html:not(.js) .seg, html:not(.js) .tool { display: none; }
 
 /* ---------- figure ---------- */
 .fig { border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); overflow: hidden; min-width: 0; }
-.fig-stage { position: relative; aspect-ratio: 5 / 4; border-bottom: 1px solid var(--line); touch-action: pan-y; }
-.fig-stage .mark--stage, .fig-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fig-canvas { opacity: 0; transition: opacity .5s; }
-.fig.is-3d .fig-canvas { opacity: 1; }
-.fig.is-3d .mark--stage { opacity: 0; }
-.mark--stage [data-echo], .mark--stage [data-ring] { will-change: transform; }
-.fig-state { position: absolute; left: 16px; top: 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); letter-spacing: .01em; }
-.fig-state.is-live { color: var(--fg); } .fig-state.is-live .dot { background: var(--accent); }
-.fig-hint { display: none; position: absolute; right: 16px; top: 14px; font-size: 12px; color: var(--muted); }
-@media (hover: hover) and (pointer: fine) {
-  .js .fig-stage { cursor: ns-resize; }
-  .js .fig-hint { display: block; }
-  .js .fig-hint::after { content: " \2195"; }
-}
-.fig.is-touched .fig-hint { visibility: hidden; }
 .fig-control { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 12px; }
 .fig-control label { color: var(--muted); }
 .fig-end { color: var(--fg); }

@@ -43,15 +43,12 @@
 @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wait) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 
 /* figure: stage light follows the state, waits are amber */
-.fig-stage { background: radial-gradient(58% 62% at 50% 52%, color-mix(in srgb, var(--wait) calc((1 - var(--lead, 0)) * 11%), transparent), transparent 72%), radial-gradient(58% 62% at 50% 46%, color-mix(in srgb, var(--accent) calc(var(--lead, 0) * 13%), transparent), transparent 72%); }
-.fig-state.is-wait { color: var(--wait); } .fig-state.is-wait .dot { background: var(--wait); animation: blink .7s steps(1) infinite; }
 .tb-wait { background: repeating-linear-gradient(-55deg, var(--wait) 0 1.5px, transparent 1.5px 5px); }
 .tb-think, .tb-wait, .tb-fetch { transition: filter .2s; }
 .trace-key .tb-wait { background: repeating-linear-gradient(-55deg, var(--wait) 0 1.5px, transparent 1.5px 4px); }
 .fig-stats dd { transition: color .3s; }
 .fig[data-state="ahead"] [data-stat="pct"], .fig[data-state="ahead"] [data-stat="total"] { color: var(--accent); }
 .fig[data-state="behind"] [data-stat="pct"] { color: var(--wait); }
-.fig.is-auto .fig-hint::before { content: "auto \00b7  "; }
 
 /* ---------- ticker ---------- */
 .ticker { padding-block: 22px; }
@@ -265,12 +262,7 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .cursor::after { content: "drag"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.6); font: 500 10.5px var(--mono); letter-spacing: .04em; color: var(--bg); opacity: 0; transition: opacity .2s, transform .3s var(--ease); }
 .has-pointer .aura { opacity: 1; } .has-pointer .cursor { opacity: 1; }
 .cursor.is-hot::before { transform: scale(1.7); background: var(--tint-live); border-color: var(--accent); opacity: 1; }
-.cursor.is-drag::before { transform: scale(1.9); background: var(--accent); border-color: var(--accent); opacity: 1; }
-.cursor.is-drag::after { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .cursor.is-down::before { transform: scale(.7); }
-.cursor.is-drag.is-down::before { transform: scale(1.5); }
-.js .fig-stage { cursor: grab; } .js .fig-stage:active { cursor: grabbing; }
-.fig-hint { display: none !important; }
 
 /* ---------- Human / Agent dock (appears once you scroll) ---------- */
 .dock { position: fixed; left: 50%; bottom: 22px; z-index: 39; transform: translate(-50%, 170%); opacity: 0; transition: transform .6s var(--ease), opacity .4s; }

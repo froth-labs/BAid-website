@@ -14,7 +14,7 @@
 .reduce-motion::view-transition-old(*) { display: none; }
 /* arriving through a transition, the heading is already there: show it while the rest waits for the motion layer */
 .vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) { opacity: 1; animation: none; }
-.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) > :not(h1) { opacity: 0; }
+.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) > :not(h1):not(.lede) { opacity: 0; }
 
 /* ---------- buttons: text roll and press ---------- */
 .btn-t { display: inline-grid; overflow: hidden; line-height: 1.3; padding-block: .1em; margin-block: -.1em; }

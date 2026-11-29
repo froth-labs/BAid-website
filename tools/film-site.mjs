@@ -16,11 +16,12 @@ await page.evaluateOnNewDocument(() => { try { localStorage.setItem('baid-theme'
 await page.mouse.move(1400, 520);
 
 const rec = await page.screencast({ path: `${out}.webm` });
+try {
 await page.goto(`${base}/?intro`, { waitUntil: 'networkidle0' });
 await wait(9000); // intro curtain, headline blur-in, Figure 1 cycles through off / report / protect
 // glide down: small wheel steps feel like a person scrolling (and drive the smooth scroll)
 const glide = async (px, ms) => { const steps = Math.round(ms / 40); for (let i = 0; i < steps; i++) { await page.mouse.wheel({ deltaY: px / steps }); await wait(40); } };
-const at = async (sel, hold) => { await page.evaluate((s) => { const el = document.querySelector(s); if (el) window.__target = el.getBoundingClientRect().top + scrollY - 70; }, sel); const dy = await page.evaluate(() => (window.__target ?? scrollY) - scrollY); await glide(dy, Math.min(4000, Math.max(1200, Math.abs(dy) * 1.2))); await wait(hold); };
+const at = async (sel, hold) => { const found = await page.evaluate((s) => { const el = document.querySelector(s); if (el) window.__target = el.getBoundingClientRect().top + scrollY - 70; return !!el; }, sel); if (!found) throw new Error(`film-site: no ${sel} on the page`); const dy = await page.evaluate(() => (window.__target ?? scrollY) - scrollY); await glide(dy, Math.min(4000, Math.max(1200, Math.abs(dy) * 1.2))); await wait(hold); };
 await at('#problem', 800);
 await glide(3600, 9000);            // scroll scene: A reads, B changes it, A writes back, nobody notices
 await wait(1200);
@@ -29,7 +30,7 @@ await at('#next', 4000);            // smart reads: one search, not two
 await at('#numbers', 3500);         // our demo, counted
 await at('#waitlist', 3000);
 await rec.stop();
-await browser.close();
+} finally { await browser.close(); }
 
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${out}.webm`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'slow', '-r', '30', '-movflags', '+faststart', `${out}.mp4`]);
 console.log(`wrote ${out}.webm and ${out}.mp4`);

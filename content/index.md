@@ -119,7 +119,7 @@ Point it at your store, then connect your agent. The docs walk through both.
 This is {{numbers.scope}}. It is not a customer result and not a benchmark of your store. The cost is shown too.
 
 - **{{numbers.lost}}** of {{numbers.total}} updates lost with no protection. Every one was a write made from an outdated view.
-- **{{numbers.flagged}}** flagged in report mode, and **{{numbers.missed}}** missed. Guard saw every lost update.
+- **{{numbers.missed}}** missed in report mode. Guard flagged all {{numbers.flagged}} lost updates.
 - **{{numbers.protectLost}}** lost with protect on, down from {{numbers.lost}}.
 - **{{numbers.gaveUp}}** gave up after {{numbers.retries}} retries. That is the cost of protect mode: an update that keeps colliding stops trying instead of landing.
 :::

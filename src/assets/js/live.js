@@ -122,7 +122,7 @@ export function initScrolly(root) {
     v100.classList.toggle('is-hot', stale); hot.style.opacity = stale ? 1 : 0;
     show(lost, over); put(lost, -(1 - over) * DX, -(1 - over) * DY);
     strike.setAttribute('transform', `translate(${RX + DX + 22} ${RowY + DY - 8}) scale(${Math.max(cross, 0.001).toFixed(3)} 1)`);
-    lostLabel.style.opacity = over.toFixed(3); // full opacity once shown: real text, must keep 4.5:1 lostLabel.style.filter = over > 0.99 ? 'none' : `blur(${((1 - over) * 5).toFixed(1)}px)`;
+    lostLabel.style.opacity = over.toFixed(3); /* full opacity once shown: real text, must keep 4.5:1 */ lostLabel.style.filter = over > 0.99 ? 'none' : `blur(${((1 - over) * 5).toFixed(1)}px)`;
     show(log, ok, 6);
     ver.textContent = ch < 1.85 ? 'v1' : ch < 2.5 ? 'v2' : 'v3';
     agA.classList.toggle('is-on', (ch < 1 && c1 < 0.9) || (ch >= 2 && ch < 3)); agA.classList.toggle('is-hot', ch >= 2.0 && ch < 3.35);
