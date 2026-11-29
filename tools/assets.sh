@@ -72,7 +72,7 @@ free() {
   read -r w h < <(size "$flags")
   [[ "$flags" == *--image* ]] && ref=(--image-path "$LOGO" --image-strength 0.35)
   echo "→ $name (${FREE_MODEL:-zimage}, ${w}x${h})"
-  local gen=(mflux-generate-z-image-turbo -q 4 --steps "${FREE_STEPS:-9}"); [ "${FREE_MODEL:-zimage}" = flux ] && gen=(mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}")
+  local gen=(mflux-generate-z-image-turbo -q 4 --low-ram --vae-tiling --steps "${FREE_STEPS:-9}")  # low-RAM: fits a 16 GB Mac with other apps open; [ "${FREE_MODEL:-zimage}" = flux ] && gen=(mflux-generate --model schnell -q 4 --steps "${FREE_STEPS:-4}")
   "${gen[@]}" --seed "${FREE_SEED:-42}" --width "$w" --height "$h" ${ref[@]+"${ref[@]}"} --prompt "$prompt" --output "$OUT/$name.png" || FAILED=$((FAILED+1))
 }
 
