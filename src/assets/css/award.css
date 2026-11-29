@@ -54,3 +54,11 @@ html:not(.reduce-motion).nav-away .nav { transform: translateY(-100%); }
 }
 :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a):is(:hover, :focus-visible) { background-size: 100% 1px, 100% 1px; }
 html:not(.reduce-motion) :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a) { transition: background-size .4s var(--ease); }
+
+/* ---------- square boxes (owner, 2026-11-29: "make the box proper square, no round") ---------- */
+/* Every card, figure frame, panel and table is square-cornered. Pill buttons, the switch and round
+   icon buttons keep their shape; small marks inside figures keep their 1-3px. */
+.node, .story, .member, .plan, .stat, .nx, .nfig, .code, .codetabs, .table-wrap, .doc-aside, .chk, .fig, .g-wrap,
+[data-fig], .scrolly-stage, .chat-panel, .menu-panel, .pal-box, .avatar, .beam, .ctabs button, .chat-panel a,
+.menu-panel a, .pal-list li, .sheet, .console, .story-panels, .fe, .spot::before, .spot::after { border-radius: 0; }
+.node::before, .node::after, .plan::before, .plan::after, .story::before, .story::after, .member::before, .member::after { border-radius: 0; }

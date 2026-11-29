@@ -90,3 +90,4 @@ Headless Chrome is occasionally flaky here (navigation timeouts). If a run fails
 - macOS file names are case-insensitive, so `content/agents.md` and `public/agents.md` can be picked up by coding tools as `AGENTS.md`. They are site pages, not instructions.
 - Hex colours for `--bg`, `--mark`, `--echo-1`, `--echo-2`, `--accent` and `--wait` are read by `src/mark3d.js` and must stay plain six-digit hex.
 - The global `:focus-visible` rule sets a 4px radius, so round controls need their own `:focus-visible` radius.
+- **Square boxes (2026-11-29, owner):** every card, figure frame, panel and table has square corners (`border-radius: 0`, block at the end of `award.css`). Pill shapes stay only on buttons, inputs, the Guard switch and round icon buttons.
