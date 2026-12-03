@@ -145,3 +145,6 @@ html:not(.js) .foot-dwell, html:not(.js) .foot-base button { display: none; }
 /* rhythm: pricing's plans start on the first screen; Numbers' heading spans the width; Stories mirrors the usual head-left split */
 .sec--stats .sec-head--wide { max-width: none; } .sec--stats .sec-head h2 { max-width: 18em; }
 @media (min-width: 981px) { .sec--stories .sec-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .sec--stories .sec-head { order: 2; } }
+
+/* Agent view is the page as Markdown only: no footer wordmark or site chrome below it (the Markdown already carries every link) */
+html[data-view="agent"] .foot { display: none; }
