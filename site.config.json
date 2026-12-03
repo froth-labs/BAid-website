@@ -8,7 +8,7 @@
   "_siteUrl": "The real origin. It is used in sitemap.xml, llms.txt, agent.json, JSON-LD and OG tags. After changing it, run npm run og.",
 
   "status": {
-    "teaser": "In development. The source is public. Report mode is built and in review; there is nothing to install yet.",
+    "teaser": "In development. The source is public. Report and protect modes are merged; there is no published package yet.",
     "launch": "Released. Open source."
   },
 

@@ -211,10 +211,10 @@ The full description for agents, with when to use BAiD and when not to, is on th
 ## Built in the open, in this order.
 
 <!-- teaser -->
-BAiD is open source, and the code is public from the start. It is early. Guard's report mode is built and in review; there is no install command yet. The build log and X are where the progress shows.
+BAiD is open source, and the code is public from the start. It is early. Guard's report and protect modes are merged and run today; there is no published package yet. The build log and X are where the progress shows.
 
-1. **Now: report mode.** Guard flags writes made from an outdated view. Built, in review in the open repo.
-2. **Next: your store.** Postgres and the LangGraph store, so Guard runs where teams already keep memory.
+1. **Done: report and protect mode.** Guard flags writes and reads made from an outdated view, and can refuse the writes. Merged in the open repo.
+2. **Now: your store.** A Python client and a LangGraph store wrapper are built, so Guard runs where teams already keep memory. Not published yet; Postgres is next.
 3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
 
 [View on GitHub]({{launch.repo}}) [Follow {{x.handle}} on X]({{x.url}})
@@ -226,8 +226,8 @@ BAiD Guard is open source. Read the code, run it, and tell us where it breaks.
 git clone {{launch.repo}}
 ```
 
-1. **Now: report mode.** Guard flags writes made from an outdated view. Built, and the code is in the repo.
-2. **Next: your store.** Postgres and the LangGraph store, so Guard runs where teams already keep memory.
+1. **Done: report and protect mode.** Guard flags writes and reads made from an outdated view, and can refuse the writes. The code is in the repo.
+2. **Now: your store.** A Python client and a LangGraph store wrapper are built, so Guard runs where teams already keep memory. Postgres is next.
 3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
 
 [View on GitHub]({{launch.repo}}) [Follow {{x.handle}} on X]({{x.url}})
@@ -263,7 +263,7 @@ No. BAiD sits in front of the stores you already use. Nothing is migrated.
 ### Can I use it today?
 
 <!-- teaser -->
-Not yet. The code is public and report mode is in review. There is no install command or hosted version. Join the waitlist.
+Not as a product yet. The code is public and Guard's report and protect modes are merged, but there is no published package or hosted version. Join the waitlist.
 <!-- /teaser -->
 <!-- launch -->
 Yes. Install it with `{{launch.install}}` and follow the [docs]({{launch.docs}}).
@@ -284,7 +284,7 @@ Writes go straight to your database. Guard can miss a stale write; it never bloc
 ### Is it open source?
 
 <!-- teaser -->
-Yes. The code is at [{{launch.repo}}]({{launch.repo}}). Report mode is built and in review.
+Yes. The code is at [{{launch.repo}}]({{launch.repo}}). Report and protect modes are merged there.
 <!-- /teaser -->
 <!-- launch -->
 Yes. The code is at [{{launch.repo}}]({{launch.repo}}).

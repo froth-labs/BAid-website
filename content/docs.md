@@ -12,7 +12,7 @@ description.launch: "Install BAiD Guard, connect your agents, and read how it re
 <!-- teaser -->
 # Docs, before there is a release
 
-BAiD Guard is not released, so there is nothing to install and no reference to read yet. Report mode is built and in review. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
+BAiD Guard is not released, so there is no published package and no reference to read yet. Report and protect modes are merged in the open repo. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
 <!-- /teaser -->
 <!-- launch -->
 # Docs
@@ -42,8 +42,8 @@ The source is at [{{launch.repo}}]({{launch.repo}}).
 | Agent | A program that runs a task as a series of model calls and memory reads and writes. |
 | Memory | What the agents share: a graph database, Postgres, a vector store, object storage. |
 | Stale write | A write made from a view that is older than the latest version of the same entity. |
-| Report mode | Guard lets every write through and returns the stale ones in `stale_writes`. Built, in review. |
-| Protect mode | Guard refuses a stale write with `409 stale_write`. The agent reads again and retries. Built. |
+| Report mode | Guard lets every write through and returns the stale ones in `stale_writes`. Merged. |
+| Protect mode | Guard refuses a stale write with `409 stale_write`. The agent reads again and retries. Merged. |
 
 ## The interface (preview)
 
