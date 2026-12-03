@@ -155,3 +155,10 @@ if ($(liveSel)) {
 
 // ---- the figure ----
 if ($('[data-demo]')) import('./demo.js').then((m) => m.init($('[data-demo]'), site.demo));
+
+// ---- the 3D mark closing the home page: fetched once the waitlist is within 600px (mark.js decides if it runs) ----
+const glMark = $('[data-mark]');
+if (glMark && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); import('./mark.js').then((m) => m.init(glMark)).catch((e) => console.warn('3D mark unavailable', e)); } }, { rootMargin: '600px 0px' });
+  io.observe(glMark);
+}

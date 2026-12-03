@@ -246,8 +246,8 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .fx [data-reveal] { opacity: 0; transform: translateY(26px); filter: blur(10px); }
 .fx [data-reveal].in { opacity: 1; transform: none; filter: none; transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
 .fx .hero-copy > [data-reveal], .fx .pagehead [data-reveal] { animation: none; }
-/* until the motion layer is ready the hero stays hidden; if it never arrives, show it anyway */
-.js:not(.fx) .hero-copy, .js:not(.fx) .fig-wrap, .js:not(.fx) .pagehead .wrap { opacity: 0; animation: show-anyway 0s linear 2.5s forwards; }
+/* until the motion layer is ready fig. 1 stays hidden (the hero copy does not: calm.css); if it never arrives, show it anyway */
+.js:not(.fx) .fig-wrap, .js:not(.fx) .pagehead .wrap { opacity: 0; animation: show-anyway 0s linear 2.5s forwards; }
 @keyframes show-anyway { to { opacity: 1; } }
 .nav-in > * { animation: drop .8s var(--ease) both; } .nav-in > :nth-child(2) { animation-delay: .08s; } .nav-in > :nth-child(3) { animation-delay: .16s; }
 @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
@@ -280,7 +280,7 @@ html:not(.js) .dock { display: none; }
 .reduce-motion.fx [data-reveal] { opacity: 1; transform: none; filter: none; }
 .reduce-motion .nav-in > * { animation: none; } .reduce-motion .aura, .reduce-motion .cursor { display: none; }
 .reduce-motion.fx .hero-bg, .reduce-motion.fx .hero::before { transform: none; }
-.reduce-motion.js:not(.fx) .hero-copy, .reduce-motion.js:not(.fx) .fig-wrap, .reduce-motion.js:not(.fx) .pagehead .wrap { opacity: 1; animation: none; }
+.reduce-motion.js:not(.fx) .fig-wrap, .reduce-motion.js:not(.fx) .pagehead .wrap { opacity: 1; animation: none; }
 
 /* ---------- intro: the mark is pulled apart and the page opens between its strokes ----------
    Markup: introCurtain() in templates.mjs. Timing: html.intro (head script) shows the curtain

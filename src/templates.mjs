@@ -160,7 +160,7 @@ function renderBlocks(page, ctx) {
     },
     waitlist(b) {
       const { h, rest } = head(b, lex(b.body));
-      return `<section class="sec sec--cta" id="${b.attrs.id}"><div class="wrap cta-grid"><div class="cta">${label(b)}<h2>${inline(h.tokens)}</h2>${html(rest.slice(0, 1))}${form(true)}<div class="cta-note">${html(rest.slice(1))}</div></div><div class="cta-mark" data-follow aria-hidden="true">${markSvg(ctx.lg, { cls: 'mark--follow', follow: true, viewBox: '216 150 592 724' })}</div></div></section>`;
+      return `<section class="sec sec--cta" id="${b.attrs.id}"><div class="wrap cta-grid"><div class="cta">${label(b)}<h2>${inline(h.tokens)}</h2>${html(rest.slice(0, 1))}${form(true)}<div class="cta-note">${html(rest.slice(1))}</div></div><div class="cta-mark" data-follow data-mark="${esc(ctx.assets.mark)}" aria-hidden="true">${markSvg(ctx.lg, { cls: 'mark--follow', follow: true, viewBox: '216 150 592 724' })}</div></div></section>`;
     },
     explainer(b) {
       const { h, rest } = head(b, lex(b.body)), list = rest.find((t) => t.type === 'list' && t.ordered);

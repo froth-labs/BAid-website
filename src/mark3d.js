@@ -124,6 +124,7 @@ export function createMark(canvas, opts = {}) {
       const col = mix(C.e1, C.accent, s.ahead * (k === 1 ? 1 : 0.6));
       rings[i].material.uniforms.uColor.value = col; rings[i].material.uniforms.uSide.value = col;
     });
+    if (!s.echo) paintLayer(top, { tint: s.tint || 0 }, 0); // tint: the mark flashes the signal colour (the waitlist's refused write)
     const f = s.fetch, zSrc = 2 * GAP * (2 * layerEase(s.lead, 2) - 1) * intro;
     packets.forEach((m, j) => {
       const q = f ? Math.max(0, Math.min(1, f.q * 1.3 - j * 0.13)) : 0, on = f && q > 0 && q < 1;
@@ -146,7 +147,7 @@ export function createMark(canvas, opts = {}) {
     });
     top.position.z = -tp.at * GAP * intro - THICK; paintLayer(top, tp, 0);
   }
-  function dispose() { renderer.dispose(); slabGeo.dispose(); ringGeo.dispose(); lidGeo.dispose(); }
+  function dispose() { rig.traverse((o) => o.material && o.material.dispose()); [slabGeo, ringGeo, lidGeo, dotGeo].forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss(); }
 
   readColors(); resize();
   return { render, resize, readColors, dispose };
