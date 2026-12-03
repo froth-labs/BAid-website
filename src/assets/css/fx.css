@@ -5,7 +5,7 @@
 .c-wait { color: var(--wait); } .c-live { color: var(--accent); }
 
 /* ---------- scroll progress, reveal ---------- */
-.nav::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: linear-gradient(90deg, var(--wait), var(--accent)); transform: scaleX(var(--scroll, 0)); transform-origin: 0 50%; }
+.nav::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--fg); transform: scaleX(var(--scroll, 0)); transform-origin: 0 50%; }
 
 
 /* ---------- pointer spotlight on cards, border beam ---------- */
@@ -117,7 +117,7 @@
 .story-tabs button .mono { font-size: 12px; font-weight: 400; letter-spacing: 0; }
 .story-tabs button:hover { color: var(--fg); }
 .story-tabs button[aria-selected="true"] { color: var(--fg); padding-left: 10px; }
-.story-prog { position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.story-prog { position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--fg); transform: scaleX(0); transform-origin: 0 50%; }
 .story-tabs.is-auto button[aria-selected="true"] .story-prog { animation: prog 6.5s linear forwards; }
 .story-tabs:not(.is-auto) button[aria-selected="true"] .story-prog { transform: scaleX(1); }
 @keyframes prog { to { transform: scaleX(1); } }
@@ -138,7 +138,7 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .codetabs pre { min-height: 232px; font-size: 14px; line-height: 1.65; padding: 20px 18px; }
 .codetabs pre[hidden] { display: none; }
 .codetabs pre code::after { content: "\2588"; color: var(--accent); margin-left: 1px; animation: blink 1s steps(1) infinite; font-size: .8em; }
-.tk-k { color: var(--accent); } .tk-s { color: var(--wait); } .tk-n { color: var(--fg); font-weight: 600; } .tk-p { color: var(--muted); }
+.tk-k { color: var(--muted); } .tk-s { color: var(--fg); } .tk-n { color: var(--fg); font-weight: 600; } .tk-p { color: var(--muted); }
 .sec--code .sec-body > p { margin-top: 20px; font-size: 15px; }
 
 /* ---------- roadmap ---------- */
@@ -270,7 +270,14 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 .dock .seg { background: var(--surface); border-color: var(--line-2); box-shadow: 0 5px 0 var(--echo-2), 0 18px 34px -12px rgba(0, 0, 0, .6); padding: 4px; }
 .dock .seg button { height: 32px; padding: 0 16px; font: 500 12.5px var(--mono); letter-spacing: .02em; transition: background .25s, color .25s; }
 html:not(.js) .dock { display: none; }
-@media (max-width: 560px) { .dock { bottom: 14px; } .dock .seg button { height: 30px; padding: 0 13px; } }
+@media (max-width: 560px) { .dock { bottom: 14px; } .dock .seg button { height: 32px; padding: 0 13px; } .dock .seg { gap: 8px; } }
+/* the dock steps aside over the waitlist form and the footer (opacity only, so no layout shift); focus brings it back */
+body { timeline-scope: --wl, --ft; }
+.sec--cta { view-timeline: --wl block; } .foot { view-timeline: --ft block; }
+@keyframes dock-away { from, to { opacity: 0; pointer-events: none; } }
+html:not([data-view="agent"]) .dock:not(:focus-within) { animation: dock-away linear, dock-away linear; animation-timeline: --wl, --ft; animation-range: cover, cover; }
+/* phones: the chat button would sit on the full-width waitlist button, so it steps aside there too (contact stays in the footer) */
+@media (max-width: 560px) { .chat:not(:focus-within):not(:has([aria-expanded="true"])) { animation: dock-away linear; animation-timeline: --wl; animation-range: cover; } }
 
 /* ---------- a little parallax on scroll ---------- */
 .fx .hero-bg { transform: translateY(calc(var(--sy, 0) * .12px)); }

@@ -107,7 +107,6 @@ html:not(.js) .scrolly-grid { grid-template-columns: minmax(0, 720px); }
 .plan--main { border-color: var(--accent); }
 .plan-name { font-size: 12px; font-weight: 500; letter-spacing: .01em; color: var(--muted); }
 .plan-price { margin-top: 26px; font-size: clamp(2.6rem, 5vw, 4rem); line-height: 1; letter-spacing: -.05em; font-weight: 560; }
-.plan--main .plan-price { color: var(--accent); }
 .plan-text { margin-top: 16px; color: var(--muted); max-width: 30em; }
 .plan-list { margin: 24px 0 28px; border-top: 1px solid var(--line); }
 .plan-list li { position: relative; padding: 12px 0 12px 26px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 15.5px; }
@@ -142,3 +141,7 @@ html:not(.js) .foot-dwell, html:not(.js) .foot-base button { display: none; }
 .foot-base button:focus-visible { border-radius: 999px; }
 @media (max-width: 560px) { .chat { right: 14px; bottom: 14px; } }
 .foot-gh { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; } .foot-gh:hover { color: var(--fg); }
+
+/* rhythm: pricing's plans start on the first screen; Numbers' heading spans the width; Stories mirrors the usual head-left split */
+.sec--stats .sec-head--wide { max-width: none; } .sec--stats .sec-head h2 { max-width: 18em; }
+@media (min-width: 981px) { .sec--stories .sec-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .sec--stories .sec-head { order: 2; } }
