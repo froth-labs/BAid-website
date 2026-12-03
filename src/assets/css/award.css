@@ -62,3 +62,22 @@ html:not(.reduce-motion) :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .
 [data-fig], .scrolly-stage, .chat-panel, .menu-panel, .pal-box, .avatar, .beam, .ctabs button, .chat-panel a,
 .menu-panel a, .pal-list li, .sheet, .console, .story-panels, .fe, .spot::before, .spot::after { border-radius: 0; }
 .node::before, .node::after, .plan::before, .plan::after, .story::before, .story::after, .member::before, .member::after { border-radius: 0; }
+
+/* ---------- motion tokens (JS twins: M in award.js) ---------- */
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); --dur-fb: .18s; --dur-ui: .45s; --dur-moment: .9s; }
+/* supporting reveals run in parallel with the main moment: short stagger, no long tail */
+.fx [data-reveal].in { transition: opacity var(--dur-moment) var(--ease-out), transform var(--dur-moment) var(--ease-out); transition-delay: calc(min(var(--i, 0), 4) * 60ms); }
+
+/* ---------- approach: neutral wires, one travelling write, fig. 2 plays once (award.js approach) ---------- */
+.flow { position: relative; }
+.flow .wire[class] i:nth-child(n) { background-image: repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 14px) !important; }
+@media (max-width: 980px) { .flow .wire[class] i:nth-child(n) { background-image: repeating-linear-gradient(180deg, var(--line-2) 0 6px, transparent 6px 14px) !important; } }
+.pkt { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--fg); opacity: 0; pointer-events: none; z-index: 3; transition: background-color var(--dur-fb); }
+.pkt.is-stale { background: var(--accent); }
+/* fig. 2 rows used to loop and fade to 0 (failed Lighthouse contrast mid-fade): now they rest at full opacity and the flagged row turns orange once */
+.fx:not(.reduce-motion) .chk .chk-r:not(.chk-h) { animation: none; }
+.chk-r, .chk-r b { transition: color var(--dur-ui) var(--ease-out); }
+.fx .chk.is-wait .chk-r.is-stale, .fx .chk.is-wait .chk-r.is-stale b { color: var(--fg); }
+
+/* ---------- next: fig. 3 plays once (award.js next), so its CSS loop is off ---------- */
+.fx:not(.reduce-motion) .nx :is(.nx-chip, .nx-merge, .nx-fill, .nx-fillbar, .nx-ans) { animation: none; }

@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { initScroll } from './scroll.js';
-import { initAward, LINE_SEL } from './award.js';
+import { initAward, LINE_SEL, M } from './award.js';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -15,7 +15,7 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 function scramble(el) {
   const final = el.dataset.final || (el.dataset.final = el.textContent), glyphs = '01/\\|_-=+<>[]';
   if (reduce.matches) return;
-  const t0 = performance.now(), ms = 520;
+  const t0 = performance.now(), ms = M.ui * 1000;
   const step = (now) => {
     const k = clamp((now - t0) / ms), keep = Math.floor(final.length * k);
     el.textContent = final.slice(0, keep) + [...final.slice(keep)].map((c) => (c === ' ' ? ' ' : glyphs[(Math.random() * glyphs.length) | 0])).join('');
@@ -34,13 +34,13 @@ const vtHead = root.classList.contains('vt') ? document.querySelector('.hero h1,
 function splitHeadings() {
   $$(HEADINGS).forEach((el) => {
     if (splits.has(el) || el === vtHead || el.closest('[data-agent]')) return;
-    const hero = el.matches('.hero h1'), blur = hero ? 22 : 14, side = hero ? '-.7em' : '-.45em';
+    const hero = el.matches('.hero h1'), blur = hero ? 12 : 8, side = hero ? '-.7em' : '-.45em';
     const split = SplitText.create(el, { type: 'words,chars', aria: 'auto', wordsClass: 'w', charsClass: 'c' });
     const chars = split.chars;
     gsap.set(chars, { opacity: 0, filter: `blur(${blur}px)`, x: side, yPercent: 18, skewX: -8, transformOrigin: '0 100%' });
     let tween = null;
-    const play = () => { if (!tween) tween = gsap.to(chars, { opacity: 1, filter: 'blur(0px)', x: 0, yPercent: 0, skewX: 0, duration: 1.1, ease: 'expo.out', stagger: { amount: Math.min(0.9, chars.length * (hero ? 0.03 : 0.02)) }, clearProps: 'transform,filter,opacity' }); };
-    const st = ScrollTrigger.create({ trigger: el, start: 'top 90%', end: 'max', once: true, onEnter: play });
+    const play = () => { if (!tween) tween = gsap.to(chars, { opacity: 1, filter: 'blur(0px)', x: 0, yPercent: 0, skewX: 0, duration: M.moment, ease: M.ease, stagger: { amount: Math.min(M.chars, chars.length * (hero ? 0.03 : 0.02)) }, clearProps: 'transform,filter,opacity' }); };
+    const st = ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'max', once: true, onEnter: play });
     splits.set(el, { split, st, stop: () => tween && tween.kill() });
   });
 }
@@ -159,7 +159,7 @@ export function initFx() {
   reduce.addEventListener('change', () => { if (reduce.matches) { safely('heading reveals', revertHeadings); safely('parallax', unparallax); } else { safely('heading reveals', splitHeadings); safely('parallax', parallax); } });
 
   // reveal on scroll, staggered inside each group
-  const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.node', '.wire', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
+  const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
   $$(groups.join(',')).forEach((el) => {
     if (el.closest('[data-agent]') || el.matches(LINE_SEL) || el === vtHead) return; // line reveals and the morphed heading: award.js
     el.setAttribute('data-reveal', ''); el.style.setProperty('--i', Math.min([...el.parentElement.children].indexOf(el), 7));
@@ -171,7 +171,7 @@ export function initFx() {
     io.unobserve(e.target); void getComputedStyle(e.target).opacity; // commit the hidden state first, so the arrival always animates
     e.target.classList.add('in');
     // once it has arrived, hand the element back so hover motion is not slowed by the reveal transition
-    setTimeout(() => e.target.removeAttribute('data-reveal'), 1700 + (parseFloat(e.target.style.getPropertyValue('--i')) || 0) * 90);
+    setTimeout(() => e.target.removeAttribute('data-reveal'), 1200 + (parseFloat(e.target.style.getPropertyValue('--i')) || 0) * 90);
     $$('[data-scramble]', e.target).forEach(scramble);
   }), { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
   // two frames, so the hidden state is painted before anything is revealed
