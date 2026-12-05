@@ -241,12 +241,13 @@ td code, .prose code, .doc code { font-family: var(--mono); font-size: .9em; }
 
 /* ---------- agent view ---------- */
 .agent { display: none; padding-block: 28px clamp(64px, 9vw, 112px); }
-html[data-view="agent"] [data-human] { display: none; }
+/* The Agent view is one Markdown document: everything designed (nav, intro, field, art, dock, chat, cursor light, footer) goes. */
+html[data-view="agent"] body > :not(.agent):not(script) { display: none !important; }
 html[data-view="agent"] .agent { display: block; }
 .agent-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; margin-bottom: 28px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.agent-bar a { color: var(--fg); }
-.agent-bar span { color: var(--muted); margin-left: 10px; }
+.agent-brand { font-size: 15px; font-weight: 500; }
 .agent-md { font: 400 14px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 88ch; color: var(--fg); }
+.agent-md a { color: var(--fg); }
 
 /* ---------- footer ---------- */
 .foot { border-top: 1px solid var(--line); padding-block: 56px 72px; font-size: 14.5px; }

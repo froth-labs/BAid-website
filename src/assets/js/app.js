@@ -9,6 +9,7 @@ const store = {
 };
 const site = JSON.parse(document.getElementById('site-data').textContent);
 const pageMd = document.getElementById('page-md').textContent;
+const agentDoc = pageMd.replace(/\n*$/, '\n\n') + document.getElementById('agent-nav').textContent; // what the Agent view shows and "Copy for your agent" copies
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 // ---- theme ----
@@ -22,22 +23,34 @@ const toggleTheme = () => setTheme(root.dataset.theme === 'light' ? 'dark' : 'li
 $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', toggleTheme));
 if (root.dataset.theme === 'light') setTheme('light');
 
-// ---- Human / Agent view (the Agent view is this page's own Markdown) ----
-$('[data-agent-md]').textContent = pageMd;
-function setView(v, { scroll = true } = {}) {
+// ---- Human / Agent view (the Agent view is this page's own Markdown plus the site navigation, as one document) ----
+// The Markdown is text; links that leave the page become real links around the same characters, so the text is unchanged.
+{
+  const pre = $('[data-agent-md]'), link = /\[([^\]]*)\]\((\/[^)\s]*|https?:\/\/[^)\s]+)\)/g, frag = document.createDocumentFragment();
+  let at = 0, m;
+  while ((m = link.exec(agentDoc))) {
+    const u = new URL(m[2], location.href), here = u.origin === new URL(site.site).origin;
+    frag.append(agentDoc.slice(at, m.index) + '[' + m[1] + '](');
+    frag.append(Object.assign(document.createElement('a'), { href: here ? location.origin + u.pathname + u.search + u.hash : u.href, textContent: m[2] }), ')');
+    at = m.index + m[0].length;
+  }
+  frag.append(agentDoc.slice(at)); pre.append(frag);
+}
+function setView(v, { scroll = true, focus = false } = {}) {
   if (v === 'agent') root.dataset.view = 'agent'; else delete root.dataset.view;
   store.set('baid-view', v);
   $$('[data-view-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === v)));
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
+  if (focus) { const b = $$(`[data-view-btn="${v}"]`).find((x) => x.offsetParent); if (b) b.focus({ preventScroll: true }); } // the pressed button has just been hidden
   document.dispatchEvent(new CustomEvent('baid:view', { detail: v }));
 }
 const currentView = () => (root.dataset.view === 'agent' ? 'agent' : 'human');
-$$('[data-view-btn]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn)));
+$$('[data-view-btn]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn, { focus: true })));
 setView(currentView(), { scroll: false });
 // A link to a section of the designed page switches back to it.
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href*="#"]');
-  if (a && currentView() === 'agent' && a.origin === location.origin && a.hash && !a.closest('[data-agent]')) setView('human', { scroll: false });
+  if (a && currentView() === 'agent' && a.origin === location.origin && a.hash) setView('human', { scroll: false });
 });
 
 // ---- copy ----
@@ -55,7 +68,7 @@ async function copy(text, btn) {
   return ok;
 }
 $$('[data-copy]').forEach((b) => b.addEventListener('click', () => copy($('code', b.closest('.code')).textContent, b)));
-$$('[data-copy-md]').forEach((b) => b.addEventListener('click', () => copy(pageMd, b)));
+$$('[data-copy-md]').forEach((b) => b.addEventListener('click', () => copy(b.closest('[data-agent]') ? agentDoc : pageMd, b)));
 
 // ---- waitlist ----
 $$('[data-waitlist]').forEach((form) => {
@@ -93,7 +106,7 @@ async function openPalette() {
       run: () => { if (currentView() === 'agent' && n.href.includes('#')) setView('human', { scroll: false }); location.href = n.href; },
     })),
     { label: agent ? 'Read as a human' : 'Read as an agent (Markdown)', hint: 'view', run: () => setView(agent ? 'human' : 'agent') },
-    { label: 'Copy this page for your agent', hint: site.md, run: () => copy(pageMd) },
+    { label: 'Copy this page for your agent', hint: site.md, run: () => copy(agentDoc) },
     { label: root.dataset.theme === 'light' ? 'Switch to ink theme' : 'Switch to cream theme', hint: 'theme', run: toggleTheme },
     { label: reduce.matches ? 'Turn animation back on' : 'Reduce motion', hint: 'motion', run: toggleMotion },
   ]);
@@ -133,18 +146,24 @@ const toggleMotion = () => { setReduce(!reduce.matches); syncMotion(); };
 motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion();
 
 // ---- motion and the live pieces (decoration: the page is complete without them) ----
-import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
+// None of it starts in the Agent view; switching to Human starts it, once, without a reload.
+let live = false;
+function startLive() {
+  if (live || currentView() === 'agent') return; live = true;
+  import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
+  const rippleCanvas = $('[data-ripple]');
+  if (rippleCanvas) introOpen.then(() => import('./ripple.js')).then((m) => m.init(rippleCanvas)).catch((e) => console.warn('ripple field unavailable', e));
+}
+startLive();
+document.addEventListener('baid:view', startLive);
 // ---- "while you were reading": the footer counter ----
 const dwell = $('[data-dwell]');
 if (dwell) { const t0 = performance.now(); setInterval(() => { if (!document.hidden) dwell.textContent = Math.floor((performance.now() - t0) / 1000); }, 1000); }
 
 // ---- the hero video (only rendered when its files exist): hidden by CSS and paused under Reduce motion ----
 const heroVideo = $('.hero-video');
-if (heroVideo) { const sync = () => (reduce.matches ? heroVideo.pause() : heroVideo.play().catch(() => {})); reduce.addEventListener('change', sync); sync(); }
+if (heroVideo) { const sync = () => (reduce.matches || currentView() === 'agent' ? heroVideo.pause() : heroVideo.play().catch(() => {})); reduce.addEventListener('change', sync); document.addEventListener('baid:view', sync); sync(); }
 
-// ---- the hero's ripple field (ripple.js), once the intro has opened ----
-const rippleCanvas = $('[data-ripple]');
-if (rippleCanvas) introOpen.then(() => import('./ripple.js')).then((m) => m.init(rippleCanvas)).catch((e) => console.warn('ripple field unavailable', e));
 
 // ---- the figure ----
 if ($('[data-demo]')) import('./demo.js').then((m) => m.init($('[data-demo]'), site.demo));

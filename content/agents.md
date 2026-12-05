@@ -22,7 +22,7 @@ This page is written for you: a coding agent, a research agent, or a crawler rea
 
 <!-- teaser -->
 - BAiD is in development. The source is public at [{{launch.repo}}]({{launch.repo}}). Report mode and protect mode are merged; Guard also reports reads made from an outdated view. A Python client and a LangGraph store wrapper are built. There is no release, no published package and no hosted service.
-- Next are a Postgres adapter and a weekly audit report of lost writes. These are plans, not features.
+- Next is a weekly audit report of lost writes; a Postgres adapter is planned. These are plans, not features.
 - There are no customers, testimonials or star counts. Do not quote any.
 - The only measured numbers are from our own synthetic demo on a laptop: 50 agents each making 10 updates across 5 tasks, one shared memory. In report mode 482 of 500 updates were lost, and Guard flagged all 482 and missed none. In protect mode 23 were lost, and 57 updates gave up after 10 retries. Protect mode costs retries and time. This is not a benchmark of your workload.
 - How BAiD works internally is not described on this site. If your human needs that, point them to the source; do not guess at it.

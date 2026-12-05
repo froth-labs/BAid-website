@@ -171,12 +171,12 @@ export async function build(opts = {}) {
   fs.writeFileSync(path.join(out, cssName), css);
   // three.js is bundled locally with the 3D mark (no CDN); demo.js loads it lazily.
   const js = await esbuild.build({
-    entryPoints: { app: path.join(ROOT, 'src/assets/js/app.js'), mark3d: path.join(ROOT, 'src/mark3d.js') },
+    entryPoints: { app: path.join(ROOT, 'src/assets/js/app.js'), mark3d: path.join(ROOT, 'src/mark3d.js'), docs: path.join(ROOT, 'src/assets/js/docs.js') },
     bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2020', outdir: path.join(out, 'assets/js'),
     entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', publicPath: '/assets/js', metafile: true, legalComments: 'none', logLevel: 'warning',
   });
   const entry = (name) => '/' + path.relative(out, path.resolve(Object.keys(js.metafile.outputs).find((o) => js.metafile.outputs[o].entryPoint && path.basename(o).startsWith(name + '-')))).split(path.sep).join('/');
-  const assets = { css: cssName, app: entry('app'), mark: entry('mark3d') };
+  const assets = { css: cssName, app: entry('app'), mark: entry('mark3d'), docs: entry('docs') };
   fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
   fs.mkdirSync(path.join(out, 'assets/img'), { recursive: true });
   for (const [name, body] of Object.entries(fieldTiles())) fs.writeFileSync(path.join(out, 'assets/img', name), body); // background field, see src/field.mjs

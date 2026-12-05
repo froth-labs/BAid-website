@@ -199,8 +199,11 @@ function renderBlocks(page, ctx) {
       const cta = after.map((p) => { const l = p.tokens && p.tokens.find((x) => x.type === 'link'); return l ? `<p class="team-cta"><a href="${esc(l.href)}" rel="noopener">${SOCIAL.x}<span>${inline(l.tokens)}</span><span aria-hidden="true">↗</span></a></p>` : html([p]); }).join('');
       return section(b, 'sec--team', `${body(before)}<ul class="team">${list.items.map(card).join('')}</ul>${cta}`, h);
     },
-    doc(b) { return `<div class="wrap doc-grid"><article class="doc">${html(lex(b.body))}</article>
-      <aside class="doc-aside" aria-label="This page for agents"><h2>Reading as an agent?</h2><p>Take this page as plain Markdown.</p><a href="${page.mdRoute}">${page.mdRoute}</a><a href="/llms.txt">/llms.txt</a><a href="/.well-known/agent.json">/.well-known/agent.json</a><button type="button" class="btn btn--sm" data-copy-md>Copy for your agent</button></aside></div>`; },
+    doc(b) {
+      const body = html(lex(b.body)), hs = [...body.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)];
+      const toc = hs.length > 2 ? `<ol>${hs.map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`).join('')}</ol>` : '';
+      return `<div class="wrap doc-grid">${toc ? `<details class="doc-tocm"><summary>On this page</summary><nav aria-label="On this page, mobile">${toc}</nav></details>` : ''}<article class="doc">${body}</article>
+      <aside class="doc-aside" aria-label="On this page and for agents">${toc ? `<nav class="doc-toc" aria-label="On this page"><h2>On this page</h2>${toc}</nav>` : ''}<div class="doc-agent"><h2>Reading as an agent?</h2><p>Take this page as plain Markdown.</p><a href="${page.mdRoute}">${page.mdRoute}</a><a href="/llms.txt">/llms.txt</a><a href="/.well-known/agent.json">/.well-known/agent.json</a><button type="button" class="btn btn--sm" data-copy-md>Copy for your agent</button></div></aside></div>`; },
     prose(b) { return `<div class="wrap prose">${html(lex(b.body))}</div>`; },
   };
 
@@ -302,11 +305,15 @@ export function page(p, ctx) {
     ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.trim() } })) }] : []),
   ];
   const data = {
-    mode, page: p.slug, md: p.mdRoute, 
+    mode, page: p.slug, md: p.mdRoute, site,
     nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'How Guard works', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Next: smart reads', href: '/#next' }, { label: 'Questions', href: '/#faq' }, { label: 'Roadmap', href: '/company#roadmap' }, { label: 'Team', href: '/company#team' }, { label: 'Build log', href: '/company#log' },
       ...(launch ? [{ label: 'Install', href: '/#install' }, { label: 'GitHub', href: config.launch.repo }, { label: 'Docs', href: config.launch.docs }] : [{ label: 'Join the waitlist', href: '/#waitlist' }]),
       { label: 'llms.txt', href: '/llms.txt' }, { label: 'agent.json', href: '/.well-known/agent.json' }, { label: `${config.contact.xHandle} on X`, href: config.contact.x }],
   };
+  // The Agent view ends with the site navigation as a Markdown list: the same data.nav the command menu uses, plus each page's .md twin.
+  const abs = (h) => (h.startsWith('/') ? site + h : h), twin = Object.fromEntries(ctx.pages.map((x) => [x.route, x.mdRoute]));
+  const agentNav = ['## Site navigation', '', ...data.nav.map((n) => `- [${n.label}](${abs(n.href)})${twin[n.href] ? ` ([Markdown](${abs(twin[n.href])}))` : ''}`),
+    `- [llms-full.txt](${site}/llms-full.txt)`, `- [sitemap.xml](${site}/sitemap.xml)`, ''].join('\n');
   const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
   const cta = launch ? `<a class="btn btn--sm" href="/#install">Install</a>` : `<a class="btn btn--sm" href="/#waitlist">Join waitlist</a>`;
   const hasOg = true;
@@ -376,11 +383,12 @@ ${html}
 
 <section class="agent" data-agent aria-label="This page as Markdown, for agents">
   <div class="wrap">
-    <div class="agent-bar">
-      <p class="mono"><a href="${p.mdRoute}">${p.mdRoute}</a> <span>the same page, as plain Markdown</span></p>
+    <header class="agent-bar">
+      <p class="agent-brand mono">${esc(config.name)}</p>
+      <div class="seg" role="group" aria-label="Read this page as"><button type="button" data-view-btn="human" aria-pressed="true">Human</button><button type="button" data-view-btn="agent" aria-pressed="false">Agent</button></div>
       <button type="button" class="btn btn--sm" data-copy-md>Copy for your agent</button>
-    </div>
-    <pre class="agent-md" data-agent-md tabindex="0"></pre>
+    </header>
+    <pre class="agent-md" data-agent-md tabindex="0" aria-label="${esc(p.meta.nav)} page as Markdown"></pre>
   </div>
 </section>
 
@@ -418,8 +426,9 @@ ${html}
 </div>
 
 <script type="text/markdown" id="page-md">${p.md.replace(/<\/script/gi, '<\\/script')}</script>
+<script type="text/markdown" id="agent-nav">${agentNav.replace(/<\/script/gi, '<\\/script')}</script>
 <script type="application/json" id="site-data">${json(data)}</script>
-<script type="module" src="${ctx.assets.app}"></script>
+<script type="module" src="${ctx.assets.app}"></script>${p.slug === 'docs' ? `\n<script type="module" src="${ctx.assets.docs}"></script>` : ''}
 </body>
 </html>
 `;

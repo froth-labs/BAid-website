@@ -49,7 +49,6 @@
 .chat-panel a { display: grid; gap: 2px; padding: 11px 12px; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; transition: border-color .2s, background .2s; }
 .chat-panel a:hover { border-color: var(--accent); background: var(--tint-live); }
 .chat-panel b { font-weight: 550; font-size: 14.5px; } .chat-panel span { font-size: 12.5px; color: var(--muted); }
-html[data-view="agent"] .chat { display: none; }
 html:not(.js) .chat { display: none; }
 
 /* ---------- inner pages ---------- */
@@ -102,4 +101,3 @@ html:not(.js) .foot-dwell, html:not(.js) .foot-base button { display: none; }
 .foot-gh { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; } .foot-gh:hover { color: var(--fg); }
 
 /* Agent view is the page as Markdown only: no footer wordmark or site chrome below it (the Markdown already carries every link) */
-html[data-view="agent"] .foot { display: none; }
