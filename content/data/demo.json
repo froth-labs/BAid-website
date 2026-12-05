@@ -1,156 +1,97 @@
 {
-  "_readme": "ILLUSTRATIVE NUMBERS. Every number shown in the hero figure, and in its text equivalent, comes from this file. They are made up to show the shape of the idea. They are not measurements. Edit them here and rebuild.",
-  "label": "Illustrative timings, not a benchmark.",
-  "unit": "s",
-  "steps": [
-    {
-      "think": 1.4,
-      "wait": 0.9,
-      "store": "graph database",
-      "waitAhead": 0.9,
-      "note": "first lookup: nothing to go on yet"
+  "_readme": "Every number and example on the home page comes from this file. 'numbers' is MEASURED, but only in our own synthetic demo (see its _readme). 'guard' and 'check' are EXAMPLES that show the shape of the idea; they are not measurements. Edit here and rebuild.",
+  "guard": {
+    "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
+    "label": "Example timeline, not a measurement.",
+    "record": "customer:acme",
+    "end": 6.9,
+    "events": {
+      "aRead": 0.3,
+      "bRead": 0.9,
+      "bWrite": 2,
+      "aWrite": 3.4,
+      "aReread": 4.4,
+      "aWrite2": 5.4
     },
-    {
-      "think": 1.3,
-      "wait": 1.1,
-      "store": "vector store",
-      "waitAhead": 0.1
+    "segs": {
+      "start": "basic",
+      "b": "pro · B",
+      "aStale": "basic · A",
+      "aTop": "pro · A"
     },
-    {
-      "think": 1.6,
-      "wait": 0.7,
-      "store": "object storage",
-      "waitAhead": 0.1
-    },
-    {
-      "think": 1.2,
-      "wait": 1.0,
-      "store": "graph database",
-      "waitAhead": 0.1
-    },
-    {
-      "think": 1.1,
-      "wait": 0,
-      "store": "",
-      "waitAhead": 0,
-      "note": "final answer"
-    }
-  ],
-  "stories": [
-    {
-      "id": "support",
-      "name": "Support agent",
-      "line": "A customer asks why they were charged twice. The agent walks their account history, then the billing docs, then answers.",
-      "memory": "graph database, vector store",
-      "steps": [
-        {
-          "think": 1.2,
-          "wait": 1.0,
-          "waitAhead": 1.0
-        },
-        {
-          "think": 1.0,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.4,
-          "wait": 1.1,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.9,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    },
-    {
-      "id": "coding",
-      "name": "Coding agent",
-      "line": "Asked to fix a failing test, the agent reads a file, searches the index, reads three more files, then writes the change.",
-      "memory": "object storage, vector store",
-      "steps": [
-        {
-          "think": 1.5,
-          "wait": 0.6,
-          "waitAhead": 0.6
-        },
-        {
-          "think": 0.8,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.9,
-          "wait": 0.5,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.5,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.1,
-          "wait": 0.6,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.8,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    },
-    {
-      "id": "research",
-      "name": "Research agent",
-      "line": "One question, seven sources. The agent follows each citation to the next before it writes a word.",
-      "memory": "graph database",
-      "steps": [
-        {
-          "think": 0.8,
-          "wait": 0.8,
-          "waitAhead": 0.8
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.8,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.9,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.6,
-          "wait": 0.7,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 0.7,
-          "wait": 0.8,
-          "waitAhead": 0.1
-        },
-        {
-          "think": 1.6,
-          "wait": 0,
-          "waitAhead": 0
-        }
-      ]
-    }
-  ],
-  "_stories": "ILLUSTRATIVE SCENARIOS. Made-up examples of where agents wait. They are not customers and the timings are not measurements."
+    "modes": [
+      {
+        "id": "off",
+        "name": "off",
+        "outcome": "B's change is lost. Nothing reports it."
+      },
+      {
+        "id": "report",
+        "name": "report",
+        "outcome": "Flagged: customer:acme, changed by agent B after A read it."
+      },
+      {
+        "id": "protect",
+        "name": "protect",
+        "outcome": "A's write refused. A read again and wrote on top. Nothing lost in this example."
+      }
+    ]
+  },
+  "check": {
+    "_readme": "EXAMPLE write checks for the approach diagram (fig. 2). Version numbers are example identifiers, not measurements.",
+    "record": "customer:acme",
+    "latest": 44,
+    "rows": [
+      {
+        "agent": "B",
+        "saw": 44,
+        "verdict": "passes"
+      },
+      {
+        "agent": "A",
+        "saw": 41,
+        "verdict": "flagged"
+      }
+    ]
+  },
+  "numbers": {
+    "_readme": "MEASURED, but only in our own synthetic demo (commit bcb27b4, docs/demo-neo4j.md). Approved by the owner 2026-11-28. Always shown with the scope line and the cost (gave up).",
+    "scope": "our own synthetic demo: 50 agents, 10 updates each, 5 tasks, on a laptop",
+    "agents": 50,
+    "perAgent": 10,
+    "tasks": 5,
+    "total": 500,
+    "lost": 482,
+    "flagged": 482,
+    "missed": 0,
+    "protectLost": 23,
+    "gaveUp": 57,
+    "retries": 10,
+    "rows": [
+      {
+        "id": "off",
+        "name": "no protection",
+        "lost": 482,
+        "flagged": 0,
+        "gaveUp": 0,
+        "note": "482 of 500 updates lost"
+      },
+      {
+        "id": "report",
+        "name": "report mode",
+        "lost": 482,
+        "flagged": 482,
+        "gaveUp": 0,
+        "note": "all 482 flagged, 0 missed"
+      },
+      {
+        "id": "protect",
+        "name": "protect on",
+        "lost": 23,
+        "flagged": 0,
+        "gaveUp": 57,
+        "note": "23 lost, 57 gave up after 10 retries"
+      }
+    ]
+  }
 }

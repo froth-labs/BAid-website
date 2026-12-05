@@ -7,7 +7,7 @@ await p.evaluateOnNewDocument(() => {
   window.__log = []; const t0 = performance.now();
   const tick = () => {
     const q = (s) => document.querySelector(s), o = (el) => (el ? (+getComputedStyle(el).opacity).toFixed(2) : '-');
-    const wi = q('.hero h1 .wi'), last = [...document.querySelectorAll('.hero h1 .wi')].pop();
+    const wi = q('.hero h1 .c'), last = [...document.querySelectorAll('.hero h1 .c')].pop();
     if (document.body) window.__log.push([Math.round(performance.now() - t0), document.documentElement.classList.contains('fx') ? 'fx' : '--', 'copy ' + o(q('.hero-copy')), 'status ' + o(q('.status')), 'h1 ' + o(q('.hero h1')), 'word1 ' + (wi ? getComputedStyle(wi).transform.split(',').pop().replace(')', '').trim() : '-'), 'wordN ' + (last ? getComputedStyle(last).transform.split(',').pop().replace(')', '').trim() : '-'), 'lede ' + o(q('.lede')), 'fig ' + o(q('.fig-wrap'))].join(' | '));
     window.__anims = Math.max(window.__anims || 0, document.getAnimations().filter((a) => a.transitionProperty === 'opacity').length);
     if (performance.now() - t0 < 2600) setTimeout(tick, 120);

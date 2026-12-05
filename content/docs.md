@@ -2,17 +2,17 @@
 slug: docs
 nav: Docs
 og: Docs preview
-title.teaser: "BAiD docs (preview)"
-title.launch: "BAiD docs"
-description.teaser: "What can be documented before release: the idea in plain terms, the two-tool interface agents will use, the waitlist API, and the files this site serves to agents."
-description.launch: "Install BAiD, connect your agent, and read how it fits between your agent and its memory."
+title.teaser: "BAiD Guard docs: shared memory for AI agents (preview)"
+title.launch: "BAiD Guard docs: shared memory for AI agents"
+description.teaser: "BAiD Guard docs (preview): how Guard reports or refuses writes made from an outdated view of shared memory, what it returns, its limits, and the waitlist API."
+description.launch: "Install BAiD Guard, connect your agents, and read how it reports or refuses writes made from an outdated view of shared memory."
 ---
 
 ::: doc
 <!-- teaser -->
-# Docs, before there is a release
+# Guard docs (preview)
 
-BAiD is not released, so there is nothing to install and no reference to read yet. This page documents what is already fixed: the idea, the interface an agent will use, and the endpoints this site serves today. The source is at [{{launch.repo}}]({{launch.repo}}).
+Guard is not released. Report and protect modes are merged in the [open repo]({{launch.repo}}). This page covers what is built.
 <!-- /teaser -->
 <!-- launch -->
 # Docs
@@ -24,79 +24,132 @@ Start here, then continue in the full docs at [{{launch.docs}}]({{launch.docs}})
 ```sh
 {{launch.install}}
 ```
-
-The source is at [{{launch.repo}}]({{launch.repo}}).
 <!-- /launch -->
 
-## The idea in four lines
+## What Guard does
 
-1. An agent alternates between thinking (a model call) and waiting (a lookup in its memory).
-2. The memory is usually a separate store: a graph database, a vector store, or files on object storage.
-3. BAiD sits between the agent and that store.
-4. Its job is to have the answer ready by the time the agent asks. The store is not replaced, migrated or modified.
+Agents that share one memory can overwrite each other. One agent reads a record. Another changes it. The first writes back from its old view, and the change is gone. The database accepts both writes, so nothing reports it.
 
-## Words we use
+Guard sits between the agents and the memory and notes what each agent has read. On a write it checks that the agent saw the latest version. Your store is not replaced or migrated.
 
-| Word | Meaning here |
+- **Built:** report mode, protect mode, stale reads, a Python client (sync and async), a LangGraph store wrapper, and write reservations on the ledger check (server side).
+- **Next:** the Python client reserves by default, then the audit report. A Postgres adapter is planned.
+- **Not yet:** a published package. Nothing is on PyPI.
+
+## Report mode
+
+Report mode is the default. The write goes through, and the answer says what was stale. Each agent run uses its own `session_id`.
+
+```http
+POST /v1/remember
+{ "session_id": "planner-3f9a", "text": "Plan: ship Friday.", "entities": ["task-42"] }
+```
+
+An example answer, when a teammate changed `task-42` after this agent read it:
+
+```json
+{
+  "id": "fact-118",
+  "entities": ["task-42"],
+  "version": 19,
+  "replayed": false,
+  "stale_writes": [
+    { "entity": "task-42", "seen": 17, "latest": 19, "by": "coder-81c0" }
+  ]
+}
+```
+
+| Field | Meaning |
 | --- | --- |
-| Agent | A program that runs a task as a series of model calls and lookups. |
-| Memory | Whatever the agent looks things up in: a graph database, a vector store, object storage. |
-| Think time | The time a model call takes. The agent is busy. |
-| Wait | The time a lookup takes when the agent can do nothing else. This is what BAiD is built to remove. |
-| Behind | Memory answers after the agent asks. How agents run today. |
-| Ahead | Memory is ready before the agent asks. What BAiD is for. |
+| `entity` | The record that changed. |
+| `seen` | The version this agent had read. |
+| `latest` | The newest version. |
+| `by` | The session that wrote it. |
 
-## The interface (preview)
+The same item shape appears in three lists. All are left out when empty.
 
-BAiD will reach agents as an MCP server with two tools. **This is a preview. It is not available yet and may change.**
+- `stale_writes`: records this write is about.
+- `stale_reads`: records the write relied on. Name them in `based_on`.
+- `unchecked`: record ids only. A teammate wrote them and this agent never read them, so Guard cannot check.
 
-| Tool | Arguments | Returns |
-| --- | --- | --- |
-| `recall` | `query` (string), `token_budget` (integer) | Context relevant to the query, sized to fit the token budget. |
-| `remember` | `fact` (string) | Confirmation that the fact was stored. |
+Source: [ADR-012]({{launch.repo}}/blob/main/docs/adr/012-guard-stale-writes-shadow.md), [API contract]({{launch.repo}}/blob/main/api/openapi.yaml).
 
-A `recall` call:
+## Protect mode
+
+Protect mode refuses a stale write before it reaches the store. The answer is `409 stale_write` and `retryable` is `false`: sending the same write again is just as stale.
 
 ```json
 {
-  "tool": "recall",
-  "arguments": {
-    "query": "what did this customer ask about last week?",
-    "token_budget": 1200
+  "error": {
+    "code": "stale_write",
+    "retryable": false,
+    "stale_writes": [
+      { "entity": "task-42", "seen": 17, "latest": 19, "by": "coder-81c0" }
+    ]
   }
 }
 ```
 
-A `remember` call:
+The agent then:
 
-```json
-{
-  "tool": "remember",
-  "arguments": {
-    "fact": "Customer prefers email over phone."
-  }
-}
+1. Reads the records in `stale_writes` again.
+2. Rebuilds its fact from what they say now.
+3. Writes again.
+
+## Known limits
+
+Guard is not airtight. We would rather say so.
+
+- **One round trip.** Two writes whose checks both run before either is recorded can both pass. In our own synthetic demo on a laptop, protect mode still left 23 lost updates.
+- **Writes that skip BAiD are not seen.** Guard only knows what goes through it.
+- **Only what it saw.** A record the agent never read through BAiD comes back as `unchecked`. A dependency not named in `based_on` is not checked.
+- **A restart forgets.** What each agent had read is held in memory. Serve each tenant from one BAiD process.
+- **The wrapper's window is closing.** A store wrapper's check can now reserve the write it lets through, so of two checks on one record only one passes ([ADR-017](https://github.com/froth-labs/BAiD/blob/main/docs/adr/017-record-the-write-on-check.md), built in the server). The Python wrapper starts using it next; until then its window covers the store write and the report back.
+
+Details: [ADR-012]({{launch.repo}}/blob/main/docs/adr/012-guard-stale-writes-shadow.md), [ADR-014]({{launch.repo}}/blob/main/docs/adr/014-ledger-api-for-wrappers.md).
+
+## Python client and LangGraph
+
+**Preview.** Built and tested in the repo. Not published.
+
+<!-- launch -->
+```sh
+pip install "baid[langgraph]"
 ```
 
-Sample MCP client config, for when it ships:
+<!-- /launch -->
+One session per agent. In protect mode a refused write raises `StaleWriteError` with the records that changed.
 
-```json
-{
-  "mcpServers": {
-    "baid": {
-      "command": "baid",
-      "args": ["mcp"]
-    }
-  }
-}
+```python
+from baid import AsyncClient, StaleWriteError
+
+async with AsyncClient() as baid, baid.session("planner") as planner:
+    await planner.recall("When does Acme renew?", entity_ids=["acme"])
+    try:
+        await planner.remember("Acme renews on 1 March 2027.", entities=["acme"])
+    except StaleWriteError as e:
+        ...  # recall e.entities, rebuild the fact, write again
 ```
+
+`BaidStore` wraps the LangGraph store you already use. One wrapper per agent, so one session per agent.
+
+```python
+from langgraph.store.memory import InMemoryStore
+from baid.langgraph import BaidStore
+
+shared = InMemoryStore()
+planner = BaidStore(shared, "planner")
+coder = BaidStore(shared, "coder")
+```
+
+If BAiD is unreachable, writes still go through, unchecked, and are counted.
+
+Source: [python/]({{launch.repo}}/tree/main/python), [five LangGraph agents on one store]({{launch.repo}}/blob/main/python/examples/langgraph_team.py), [ADR-015]({{launch.repo}}/blob/main/docs/adr/015-sdk-behaviour.md).
 
 <!-- teaser -->
-Do not add this config yet. There is no `baid` binary to run, and the command shown is a placeholder for the final one.
-
 ## The waitlist API
 
-This endpoint works today. It is how a person, or an agent acting for one, joins the waitlist.
+This endpoint works today. A person, or an agent acting for one, joins the waitlist with it.
 
 ```http
 POST {{waitlist.url}}
@@ -118,15 +171,9 @@ A successful request returns HTTP 200 and `{"ok": true}`. A bad request returns 
 | `/<page>.md` | Any page as Markdown. Also returned for `Accept: text/markdown`. |
 | `/sitemap.xml` | Every HTML and Markdown route. |
 
-## When BAiD is the wrong tool
+## When Guard is the wrong tool
 
-- **No think time.** Lookups run back to back with no model call between them.
-- **Write-heavy workloads.** Memory changes more often than it is read.
-- **In-process memory.** The agent's memory already lives inside its own process.
-
-<!-- teaser -->
-## What comes at launch
-
-Install steps, configuration, how BAiD works inside, and measurements with their method. None of that is published yet. The [build log](/company#log) is where progress shows first.
-<!-- /teaser -->
+- **One agent.** Nobody else writes, so nothing is overwritten.
+- **Append-only logs.** Nothing is updated, so nothing is written over.
+- **Writes that skip BAiD.** Guard cannot see them.
 :::

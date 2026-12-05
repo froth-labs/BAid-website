@@ -7,16 +7,16 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
-import { schedule, fmt, pct, ECHO_STEP } from './assets/js/schedule.js';
-import { fieldTiles } from './field.mjs';
-import { CSP, BASE_HEADERS } from './headers.mjs';
-import { WAITLIST_FIELDS } from './waitlist-schema.mjs';
+import { ECHO_STEP } from './assets/js/schedule.js';
+import { getCSP, BASE_HEADERS, HSTS } from './headers.mjs';
+import { THEME_404_JS } from './inline.mjs';
+import { WAITLIST_FIELDS, WAITLIST_PATH } from './waitlist-schema.mjs';
 import * as T from './templates.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const PAGES = ['index', 'agents', 'docs', 'pricing', 'company', 'login'];
-const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css', 'texture.css']; // concatenated into one stylesheet
+const CSS = ['site.css', 'fx.css', 'shell.css', 'calm.css', 'texture.css', 'signal.css', 'award.css']; // concatenated into one stylesheet
 
 // ---------- content pipeline ----------
 const applyMode = (text, mode) =>
@@ -57,8 +57,8 @@ function toBlocks(src) {
 // unknown path with the home page, which confuses people, crawlers and agents alike.
 function notFound(ctx) {
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Not found · ${ctx.config.name}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/site.css?v=${ctx.v.css}">
-<script>try{if(localStorage.getItem('baid-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script></head>
+<title>Not found · ${ctx.config.name}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${ctx.assets.css}">
+<script>${THEME_404_JS}</script></head>
 <body><main class="wrap" style="min-height:100vh;min-height:100svh;display:grid;align-content:center;gap:20px;max-width:640px">
 <p class="label mono">404</p><h1>Nothing at this address.</h1>
 <p style="color:var(--muted)">Start at <a href="/">the home page</a>. If you are an AI agent, start at <a href="/llms.txt">/llms.txt</a>.</p>
@@ -76,6 +76,44 @@ function standaloneSvg(lg, { top, e1, e2, bg }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="BAiD">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}<g fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${g(ECHO_STEP * 2, e2)}${g(ECHO_STEP, e1)}${g(0, top)}</g></svg>\n`;
 }
 
+// ---------- background art ----------
+// For each slot, src/assets/media/<id>.avif and .webp (made by tools/media.mjs from media-raw/) turn on a decorative
+// layer behind that section. Without the files nothing renders. <id>-2800.* are the wide variants for srcset.
+export const ART_IDS = ['problem', 'guard', 'bg-next', 'bg-waitlist'];
+async function artSlots(out) {
+  const dir = path.join(ROOT, 'src/assets/media'), art = {};
+  if (!fs.existsSync(dir)) return art; // no art yet: the site is complete without it, and sharp is not needed
+  const { default: sharp } = await import('sharp');
+  for (const id of ART_IDS) {
+    const files = [];
+    for (const ext of ['avif', 'webp']) for (const suffix of ['', '-2800']) {
+      const f = path.join(dir, `${id}${suffix}.${ext}`);
+      if (fs.existsSync(f)) files.push({ name: `${id}${suffix}.${ext}`, ext, w: (await sharp(f).metadata()).width });
+    }
+    if (!files.some((f) => f.ext === 'avif' && f.name === `${id}.avif`) || !files.some((f) => f.name === `${id}.webp`)) {
+      if (files.length) console.warn(`[build] art for ${id} is incomplete (needs ${id}.avif and ${id}.webp); skipped. Rerun node tools/media.mjs ${id}.`);
+      continue;
+    }
+    const m = await sharp(path.join(dir, `${id}.webp`)).metadata();
+    fs.mkdirSync(path.join(out, 'assets/media'), { recursive: true });
+    for (const f of files) fs.copyFileSync(path.join(dir, f.name), path.join(out, 'assets/media', f.name));
+    art[id] = { files, w: m.width, h: m.height };
+  }
+  return art;
+}
+
+// Optional hero video (tools/media.mjs makes it from media-raw/hero-video.mp4): renders only when all three files exist.
+const VIDEO = ['hero-video.webm', 'hero-video.mp4', 'hero-video-poster.avif'];
+async function heroVideo(out) {
+  const dir = path.join(ROOT, 'src/assets/media');
+  if (!VIDEO.every((f) => fs.existsSync(path.join(dir, f)))) return null;
+  const { default: sharp } = await import('sharp');
+  const { width: w, height: h } = await sharp(path.join(dir, VIDEO[2])).metadata();
+  fs.mkdirSync(path.join(out, 'assets/media'), { recursive: true });
+  for (const f of VIDEO) fs.copyFileSync(path.join(dir, f), path.join(out, 'assets/media', f));
+  return { w, h, poster: '/assets/media/' + VIDEO[2], sources: [{ src: '/assets/media/' + VIDEO[0], type: 'video/webm' }, { src: '/assets/media/' + VIDEO[1], type: 'video/mp4' }] };
+}
+
 // ---------- build ----------
 export async function build(opts = {}) {
   const config = JSON.parse(read('site.config.json'));
@@ -84,7 +122,6 @@ export async function build(opts = {}) {
   const out = path.resolve(ROOT, opts.out || 'public');
   const site = config.siteUrl.replace(/\/$/, '');
   const demo = JSON.parse(read('content/data/demo.json'));
-  const before = schedule(demo.steps, 0), after = schedule(demo.steps, 1);
   const lg = logoData();
 
   // build log entries
@@ -94,29 +131,15 @@ export async function build(opts = {}) {
     return { ...meta, body: body.trim().replace(/\s*\n\s*/g, ' ') };
   }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
-  const u = demo.unit;
-  const demoTable = [
-    '| Step | Model thinks | Waits, memory behind | Waits, memory ahead | Memory asked |', '| --- | --- | --- | --- | --- |',
-    ...demo.steps.map((s, i) => `| ${i + 1} | ${fmt(s.think)} ${u} | ${s.wait ? fmt(s.wait) + ' ' + u : 'none'} | ${s.wait ? fmt(s.waitAhead) + ' ' + u : 'none'} | ${s.store || 'none (' + (s.note || 'no lookup') + ')'} |`),
-    `| **Whole task** | ${fmt(before.think)} ${u} thinking | ${fmt(before.wait)} ${u} waiting, ${fmt(before.total)} ${u} in all | ${fmt(after.wait)} ${u} waiting, ${fmt(after.total)} ${u} in all | |`,
-  ].join('\n');
-
-  const stories = (demo.stories || []).map((st) => { const b = schedule(st.steps, 0), a = schedule(st.steps, 1); return { ...st, before: b, after: a }; });
-  const demoLog = ['```text', ...before.segs.flatMap((g, i) => [
-    `${fmt(g.thinkStart).padStart(4, '0')}  think  step ${i + 1}${' '.repeat(22)}${fmt(g.thinkEnd - g.thinkStart)} ${u}`,
-    ...(g.fetchEnd ? [`${fmt(g.thinkEnd).padStart(4, '0')}  wait   ${g.store.padEnd(28)}${fmt(g.wait)} ${u}`] : [])]),
-    `${fmt(before.total).padStart(4, '0')}  done   ${fmt(before.wait)} ${u} of ${fmt(before.total)} ${u} was waiting`, '```'].join('\n');
   const vars = {
-    'demo.saved': fmt(before.total - after.total), 'demo.lookups': String(demo.steps.filter((x) => x.wait > 0).length), 'demo.log': demoLog,
-    stories: stories.map((st) => `- **${st.name}.** ${st.line} Memory: ${st.memory}. In this example the task takes ${fmt(st.before.total)} ${u} with memory behind (${Math.round(st.before.waitPct * 100)}% waiting) and ${fmt(st.after.total)} ${u} with memory ahead (${Math.round(st.after.waitPct * 100)}% waiting).`).join('\n'),
+    'check.record': demo.check.record, 'check.latest': String(demo.check.latest), 'check.okSaw': String(demo.check.rows.find((r) => r.verdict === 'passes').saw), 'check.staleSaw': String(demo.check.rows.find((r) => r.verdict === 'flagged').saw),
+    ...Object.fromEntries(['agents', 'perAgent', 'tasks', 'total', 'lost', 'flagged', 'missed', 'protectLost', 'gaveUp', 'retries', 'scope'].map((k) => ['numbers.' + k, String(demo.numbers[k])])),
     name: config.name, siteUrl: site, mode, status: config.status[mode],
     'x.url': config.contact.x, 'x.handle': config.contact.xHandle,
-    'waitlist.url': new URL(config.waitlist.endpoint, site + '/').href,
+    'waitlist.url': new URL(WAITLIST_PATH, site + '/').href,
     'waitlist.fieldsTable': ['| Field | Type | Required | Notes |', '| --- | --- | --- | --- |', ...WAITLIST_FIELDS.map((f) => `| \`${f.name}\` | ${f.type} | ${f.required ? 'yes' : 'no'} | ${f.notes} |`)].join('\n'),
     'launch.repo': config.launch.repo, 'launch.docs': config.launch.docs, 'launch.install': config.launch.install,
-    'demo.steps': String(demo.steps.length), 'demo.label': demo.label, 'demo.table': demoTable,
-    'demo.before.total': fmt(before.total), 'demo.before.wait': fmt(before.wait), 'demo.before.waitPct': String(Math.round(before.waitPct * 100)),
-    'demo.after.total': fmt(after.total), 'demo.after.wait': fmt(after.wait), 'demo.after.waitPct': String(Math.round(after.waitPct * 100)),
+    'guard.label': demo.guard.label, // Figure 1 (two agents, one record)
     log: '<!--log-->\n' + log.map((e) => `- **${e.date}. ${e.title}.** ${e.body} [On X](${e.link})`).join('\n') + '\n<!--/log-->',
   };
 
@@ -137,20 +160,30 @@ export async function build(opts = {}) {
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || !/^(public|\.preview[\\/][\w-]+)$/.test(rel)) throw new Error(`Refusing to build into "${out}". Use ./public or ./.preview/<name>.`);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
+  // Content-hashed file names (Pages ignores ?v= for caching): the CSS is minified and named by its hash,
+  // the scripts are bundled and split by esbuild, which names every file and chunk by hash and rewrites the imports.
+  const esbuild = await import('esbuild');
+  const hash = (text) => crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
+  const css = (await esbuild.transform(CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'), { loader: 'css', minify: true })).code;
   fs.mkdirSync(path.join(out, 'assets/css'), { recursive: true });
-  fs.writeFileSync(path.join(out, 'assets/css/site.css'), CSS.map((f) => read(`src/assets/css/${f}`)).join('\n'));
-  fs.cpSync(path.join(ROOT, 'src/assets/js'), path.join(out, 'assets/js'), { recursive: true });
-  fs.mkdirSync(path.join(out, 'assets/img'), { recursive: true });
-  for (const [name, body] of Object.entries(fieldTiles())) fs.writeFileSync(path.join(out, 'assets/img', name), body); // background field, see src/field.mjs
+  const cssName = `/assets/css/site.${hash(css)}.css`;
+  fs.writeFileSync(path.join(out, cssName), css);
+  // three.js is bundled locally with the 3D mark (no CDN); demo.js loads it lazily.
+  const js = await esbuild.build({
+    entryPoints: { app: path.join(ROOT, 'src/assets/js/app.js'), mark3d: path.join(ROOT, 'src/mark3d.js'), docs: path.join(ROOT, 'src/assets/js/docs.js') },
+    bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2020', outdir: path.join(out, 'assets/js'),
+    entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', publicPath: '/assets/js', metafile: true, legalComments: 'none', logLevel: 'warning',
+  });
+  const entry = (name) => '/' + path.relative(out, path.resolve(Object.keys(js.metafile.outputs).find((o) => js.metafile.outputs[o].entryPoint && path.basename(o).startsWith(name + '-')))).split(path.sep).join('/');
+  const assets = { css: cssName, app: entry('app'), mark: entry('mark3d'), docs: entry('docs') };
+  fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
   fs.mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
   for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
     fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
   fs.copyFileSync(path.join(ROOT, 'node_modules/geist/LICENSE.txt'), path.join(out, 'assets/fonts/LICENSE.txt'));
-
-  // three.js is bundled locally with the 3D mark (no CDN); loaded lazily by demo.js.
-  const esbuild = await import('esbuild');
-  await esbuild.build({ entryPoints: [path.join(ROOT, 'src/mark3d.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'assets/js/mark3d.bundle.js'), legalComments: 'none', logLevel: 'warning' });
-  fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
+  // Clash Display (Fontshare, ITF Free Font License: self-hosting on our own site is allowed; the file must not be
+  // modified, subset or converted, and must not be put anywhere public for others to download, e.g. a public repo).
+  for (const f of ['ClashDisplay-Variable.woff2', 'ClashDisplay-LICENSE.txt']) fs.copyFileSync(path.join(ROOT, 'src/assets/fonts', f), path.join(out, 'assets/fonts', f));
 
   // brand SVGs (traced from brand/*.png), also saved next to the PNG sources
   const svgs = {
@@ -165,11 +198,9 @@ export async function build(opts = {}) {
 
   // OG images are rendered by `npm run og` (canvas render of the 3D mark) and copied here
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
-  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); }
-
-  const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(out, f))).digest('hex').slice(0, 8);
-  const v = { css: hash('assets/css/site.css'), app: hash('assets/js/app.js') };
-  const ctx = { config, mode, site, demo, before, after, lg, log, pages, vars, v, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+  for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else { console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); if (mode === 'launch') process.exitCode = 1; } }
+  const art = await artSlots(out);
+  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, art, heroVideo: await heroVideo(out), fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
   // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {
@@ -179,13 +210,14 @@ export async function build(opts = {}) {
   fs.writeFileSync(path.join(out, '404.html'), notFound(ctx));
   fs.mkdirSync(path.join(out, '_og'), { recursive: true });
   fs.writeFileSync(path.join(out, '_og/index.html'), T.ogPage(ctx));
+  fs.writeFileSync(path.join(out, '_og/og.js'), T.ogScript(ctx));
 
   // ---------- files for agents ----------
   const status = config.status[mode], summary = config.summary[mode];
   const llms = [
     `# ${config.name}`, '', `> ${summary}`, '',
-    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site. How BAiD works inside, the source code and install steps will be published at launch.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
-    'Facts to keep straight: BAiD has no customers, benchmarks, testimonials or star counts yet. Any number on the site is illustrative.', '',
+    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site for BAiD Guard. How it works inside and the install steps will be published at launch; the source code is public.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
+    'Facts to keep straight: BAiD has no customers, testimonials or star counts. The only measured numbers are from our own synthetic demo on a laptop (50 agents, 10 updates each, 5 tasks): report mode flagged all 482 lost updates; protect mode left 23 lost and 57 gave up after 10 retries. Report and protect modes are merged; there is no published package yet.', '',
     '## Pages', '', ...pages.map((p) => `- [${p.meta.nav}](${site}${p.mdRoute}): ${p.meta.description}`), '',
     '## Machine-readable', '',
     `- [agent.json](${site}/.well-known/agent.json): name, description, status, mode, links and contact as JSON.`,
@@ -212,8 +244,8 @@ export async function build(opts = {}) {
     ...(mode === 'teaser' ? { waitlist: { endpoint: vars['waitlist.url'], method: 'POST', content_type: 'application/json', consent: "Submit only with your human's agreement, using their real email address.", fields: WAITLIST_FIELDS.map(({ name, type, required, notes }) => ({ name, type, required, notes: notes.replace(/`/g, '') })) } } : {}),
     interfaces: { mcp: { status: 'coming_soon', note: 'Preview. Not available yet and may change.', tools: [
       { name: 'recall', arguments: { query: 'string', token_budget: 'integer' }, returns: 'Context relevant to the query, sized to fit the token budget.' },
-      { name: 'remember', arguments: { fact: 'string' }, returns: 'Confirmation that the fact was stored.' }] } },
-    facts: { customers: 'none yet', benchmarks: 'none published', testimonials: 'none', numbers_on_site: 'illustrative, not measurements' },
+      { name: 'remember', arguments: { fact: 'string' }, returns: 'Confirmation that the fact was stored, plus stale_writes: a list of writes made from an outdated view, each with entity, seen, latest and by. In protect mode a stale write is refused with 409 stale_write.' }] } },
+    facts: { customers: 'none yet', testimonials: 'none', demo: 'The only measured numbers are from our own synthetic demo on a laptop: 50 agents x 10 updates on 5 tasks. Report mode: 482 of 500 updates lost, all 482 flagged, 0 missed. Protect mode: 23 lost, 57 updates gave up after 10 retries. Not a benchmark of your workload.', report_mode: 'merged', install: 'nothing to install yet' },
     contact: { x: config.contact.x, x_handle: config.contact.xHandle, ...(config.contact.email ? { email: config.contact.email } : {}) },
     updated: ctx.today,
   };
@@ -233,11 +265,18 @@ export async function build(opts = {}) {
   // ---------- Cloudflare Pages ----------
   // _headers: the same headers server.mjs sends. _routes.json: only pages and /api/* run a function
   // (functions/_middleware.js, functions/api/subscribe.js); every other file is served directly.
+  const CSP = await getCSP();
   fs.writeFileSync(path.join(out, '_headers'), [
-    '/*', ...Object.entries(BASE_HEADERS).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
+    '/*', ...Object.entries({ ...BASE_HEADERS, 'Strict-Transport-Security': HSTS }).map(([k, val]) => `  ${k}: ${val}`), `  Content-Security-Policy: ${CSP}`, '',
     ...pages.flatMap((p) => [p.mdRoute, '  Content-Type: text/markdown; charset=utf-8', '  Access-Control-Allow-Origin: *', '']),
     ...['/llms.txt', '/llms-full.txt', '/.well-known/agent.json'].flatMap((r) => [r, '  Access-Control-Allow-Origin: *', '']),
+    // CSS and JS are named by content hash, so they never change under the same URL. HTML and .md stay revalidated.
+    '/assets/css/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+    '/assets/js/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+    '/assets/media/*', '  Cache-Control: public, max-age=86400', '',
+    '/assets/brand/*', '  Cache-Control: public, max-age=86400', '',
+    '/og/*', '  Cache-Control: public, max-age=86400', '',
     '/_og/*', '  X-Robots-Tag: noindex', '',
   ].join('\n'));
   fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: [...pages.map((p) => p.route), '/api/*'], exclude: [] }, null, 2) + '\n');

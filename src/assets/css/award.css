@@ -1,0 +1,139 @@
+/* Award-site motion patterns (logic: src/assets/js/award.js). Loaded last. Motion is keyed off html.reduce-motion. */
+
+/* ---------- page transitions: native cross-document view transitions, no router ---------- */
+@view-transition { navigation: auto; }
+.nav { view-transition-name: nav; }
+.nav .brand { view-transition-name: brand; }
+.hero h1, .pagehead h1, .doc h1 { view-transition-name: page-h; }
+::view-transition-group(nav), ::view-transition-group(brand), ::view-transition-group(page-h) { animation-duration: .5s; animation-timing-function: var(--ease-out); }
+::view-transition-old(root) { animation: vt-out .18s linear both; }
+::view-transition-new(root) { animation: vt-in .5s var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+.reduce-motion::view-transition-group(*), .reduce-motion::view-transition-old(*), .reduce-motion::view-transition-new(*) { animation: none !important; }
+.reduce-motion::view-transition-old(*) { display: none; }
+/* arriving through a transition, the heading is already there: show it while the rest waits for the motion layer */
+.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) { opacity: 1; animation: none; }
+.vt.js:not(.fx) :is(.hero-copy, .pagehead .wrap) > :not(h1):not(.lede) { opacity: 0; }
+
+/* ---------- buttons: text roll and press ---------- */
+.btn-t { display: inline-grid; overflow: hidden; line-height: 1.3; padding-block: .1em; margin-block: -.1em; }
+.btn-t > span { grid-area: 1 / 1; text-align: center; }
+@media (hover: hover) {
+  html:not(.reduce-motion) .btn-t > span { transition: transform .45s var(--ease); }
+  html:not(.reduce-motion) .btn-t > span + span { transform: translateY(120%); }
+  html:not(.reduce-motion) .btn:hover .btn-t > span:first-child { transform: translateY(-120%); }
+  html:not(.reduce-motion) .btn:hover .btn-t > span + span { transform: none; }
+}
+html:not(.reduce-motion) .btn:active { scale: .97; }
+
+/* ---------- line reveals: masks are made by SplitText; nothing to style but the line boxes ---------- */
+.ln { display: block; }
+
+/* ---------- figure frames: edges are drawn by award.js, then removed ---------- */
+.fe { position: absolute; inset: -1px; pointer-events: none; z-index: 2; }
+.fe b { position: absolute; background: var(--line-2); }
+.fe b:nth-child(1) { left: 0; right: 0; top: 0; height: 1px; transform-origin: 0 50%; }
+.fe b:nth-child(2) { top: 0; bottom: 0; right: 0; width: 1px; transform-origin: 50% 0; }
+.fe b:nth-child(3) { left: 0; right: 0; bottom: 0; height: 1px; transform-origin: 100% 50%; }
+.fe b:nth-child(4) { top: 0; bottom: 0; left: 0; width: 1px; transform-origin: 50% 100%; }
+
+/* ---------- numbers and footer wordmark ---------- */
+.fc { display: inline-block; }
+
+/* ---------- nav steps away on scroll down ---------- */
+.nav { transition: box-shadow .3s, transform .45s var(--ease); }
+html:not(.reduce-motion).nav-away .nav { transform: translateY(-100%); }
+
+/* ---------- link underlines draw from the left ---------- */
+:is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a) {
+  text-decoration: none; padding-bottom: 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(var(--line-2), var(--line-2)) 0 100% / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+}
+:is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a):is(:hover, :focus-visible) { background-size: 100% 1px, 100% 1px; }
+html:not(.reduce-motion) :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .sub, .doc, .stat-l, .faq dd) a:not(.btn):not(.member-social a) { transition: background-size .4s var(--ease); }
+
+/* ---------- square boxes (owner, 2026-11-29: "make the box proper square, no round") ---------- */
+/* Every card, figure frame, panel and table is square-cornered. Pill buttons, the switch and round
+   icon buttons keep their shape; small marks inside figures keep their 1-3px. */
+.node, .member, .plan, .stat, .nx, .nfig, .code, .table-wrap, .doc-aside, .chk, .fig, .g-wrap, [data-fig], .chat-panel, .menu-panel, .pal-box, .avatar, .beam, .chat-panel a, .menu-panel a, .pal-list li, .sheet, .console, .fe, .spot::before, .spot::after { border-radius: 0; }
+.node::before, .node::after, .plan::before, .plan::after, .member::before, .member::after { border-radius: 0; }
+
+/* ---------- motion tokens (JS twins: M in award.js) ---------- */
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); --dur-fb: .18s; --dur-ui: .45s; --dur-moment: .9s; }
+/* supporting reveals run in parallel with the main moment: short stagger, no long tail */
+.fx [data-reveal].in { transition: opacity var(--dur-moment) var(--ease-out), transform var(--dur-moment) var(--ease-out); transition-delay: calc(min(var(--i, 0), 4) * 60ms); }
+
+/* ---------- approach: neutral wires, one travelling write, the check table plays once (award.js approach) ---------- */
+.flow { position: relative; }
+.flow .wire[class] i:nth-child(n) { background-image: repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 14px) !important; }
+@media (max-width: 980px) { .flow .wire[class] i:nth-child(n) { background-image: repeating-linear-gradient(180deg, var(--line-2) 0 6px, transparent 6px 14px) !important; } }
+.pkt { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--fg); opacity: 0; pointer-events: none; z-index: 3; transition: background-color var(--dur-fb); }
+.pkt.is-stale { background: var(--accent); }
+/* check rows used to loop and fade to 0 (failed Lighthouse contrast mid-fade): now they rest at full opacity and the flagged row turns orange once */
+.fx:not(.reduce-motion) .chk .chk-r:not(.chk-h) { animation: none; }
+.chk-r, .chk-r b { transition: color var(--dur-ui) var(--ease-out); }
+.fx .chk.is-wait .chk-r.is-stale, .fx .chk.is-wait .chk-r.is-stale b { color: var(--fg); }
+
+/* ---------- next: the figure plays once (award.js next), so its CSS loop is off ---------- */
+.fx:not(.reduce-motion) .nx :is(.nx-chip, .nx-merge, .nx-fill, .nx-fillbar, .nx-ans) { animation: none; }
+
+/* ---------- hero: the copy on stacked glass panes over the mesh (owner, 2026-12-05: "layered drawer glass door", "liquid glass") ----------
+   The refraction is drawn by ripple.js: points under a pane are pushed through a lens (magnified middle, squeezed edges)
+   and drawn brighter. The panes add only what glass adds on top: a light frost, a mostly clear fill, a specular edge along
+   the top and left and a faint inner edge. Two thinner echo panes hang below the front one like the logo's echo layers.
+   Square, no tint, no glow. Scrolling parts them like drawers (award.js drawers: transform only, desktop, not under Reduce motion). */
+.hero-glass { position: relative; width: fit-content; max-width: 100%; --step: clamp(8px, 1vw, 12px); --pad: clamp(24px, 3.4vw, 48px); }
+.hero-glass .hero-copy, .pane { border: 1px solid var(--line-2); -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px);
+  box-shadow: inset 1px 1px 0 var(--glass-hi), inset -1px -1px 0 var(--glass-sheen); }
+.hero-glass .hero-copy { position: relative; padding: var(--pad) var(--pad) max(12px, calc(var(--pad) - 28px)); /* the form's message row adds the last 28px */
+  background: color-mix(in srgb, var(--bg) 30%, transparent); }
+/* the specular sheen: brightest on the top edge, a thinner fall along the left, gone by the middle (behind the text) */
+.hero-glass .hero-copy::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 22%), linear-gradient(90deg, var(--glass-sheen), transparent 10%); }
+.pane { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 28%, transparent); pointer-events: none; }
+.pane:nth-child(1) { inset: var(--step) var(--step) calc(var(--step) * -1); }
+.pane:nth-child(2) { inset: calc(var(--step) * 2) calc(var(--step) * 2) calc(var(--step) * -2); border-color: var(--line); }
+/* the pane sits on the page's left line; on phones the hero fills the first screen like on desktop, so the field has room */
+@media (min-width: 981px) { .hero-glass .hero-copy { max-width: calc(760px + 2 * var(--pad)); } }
+@media (max-width: 980px) { .hero { display: flex; align-items: center; min-height: calc(100svh - var(--nav-h) - 1px); } .hero .wrap { width: 100%; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .hero-glass .hero-copy { background: color-mix(in srgb, var(--bg) 70%, transparent); } }
+/* the hero film (tools/hero-scene.mjs, the Guard story) in a square glass frame: right of the copy on desktop, below the form on phones.
+   aspect-ratio reserves its box before the poster arrives (no layout shift). The film is always ink, so the frame keeps the dark
+   theme's glass edge in both themes. No backdrop blur: nothing shows through the film. While it is on screen the headline caret is
+   neutral, so its orange stale write is the one orange in view (ripple.js also holds back the mesh's orange snap). */
+.hero-visual { position: relative; aspect-ratio: 4 / 5; border: 1px solid var(--line-2); background: #0A0A0B;
+  --glass-hi: rgba(241, 227, 204, .2); --glass-sheen: rgba(241, 227, 204, .07); }
+.hero-video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hero-visual::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 1px 1px 0 var(--glass-hi), inset -1px -1px 0 var(--glass-sheen);
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 22%), linear-gradient(90deg, var(--glass-sheen), transparent 10%); }
+.hero--film .caret { background: var(--fg); }
+@media (min-width: 981px) {
+  .hero--film .wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 440px); gap: clamp(40px, 5vw, 88px); align-items: center; }
+}
+@media (max-width: 980px) { .hero-visual { width: min(100%, 560px); margin-top: clamp(44px, 9vw, 64px); } }
+
+/* ---------- docs page ---------- */
+.doc-aside { padding: 0; border: 0; background: none; display: grid; gap: 20px; max-height: calc(100svh - var(--nav-h) - 48px); overflow-y: auto; }
+.doc-toc h2, .doc-agent h2 { font: 500 11.5px var(--mono); letter-spacing: .01em; color: var(--muted); margin-bottom: 10px; }
+.doc-toc ol, .doc-tocm ol { list-style: none; display: grid; gap: 2px; margin: 0; padding: 0; }
+.doc-toc li, .doc-tocm li { padding: 0; }
+.doc-toc li::before, .doc-tocm li::before { content: none; }
+.doc .doc-toc a, .doc-toc a, .doc-tocm a { display: block; width: auto; padding: 5px 0 5px 12px; border-left: 1px solid var(--line-2); font: 400 13px/1.4 var(--sans); color: var(--muted); text-decoration: none; }
+.doc-toc a:hover, .doc-tocm a:hover { color: var(--fg); }
+.doc-toc a[aria-current="location"], .doc-tocm a[aria-current="location"] { color: var(--fg); border-left: 2px solid var(--fg); padding-left: 11px; }
+.doc-agent { padding: 18px; border: 1px solid var(--line-2); border-radius: 0; background: var(--surface); font-size: 14px; }
+.doc-agent a { display: block; width: fit-content; padding: 4px 0; font-family: var(--mono); font-size: 13px; }
+.doc-agent .btn { margin-top: 14px; width: 100%; font-family: var(--sans); }
+.doc-agent p { color: var(--muted); margin-bottom: 10px; }
+.doc-tocm { display: none; }
+.doc h2[id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+@media (max-width: 980px) {
+  .doc-toc { display: none; }
+  .doc-aside { position: static; max-height: none; overflow: visible; order: -1; margin-top: 16px; }
+  .doc-tocm { display: block; order: -2; margin-top: 28px; border: 1px solid var(--line-2); border-radius: 0; background: var(--surface); }
+  .doc-tocm summary { padding: 12px 16px; font: 500 13px var(--mono); cursor: pointer; }
+  .doc-tocm nav { padding: 0 16px 14px; }
+  .doc-grid .doc { padding-top: 20px; }
+}

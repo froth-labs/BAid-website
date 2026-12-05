@@ -116,13 +116,15 @@ export function createMark(canvas, opts = {}) {
     const u = glow.material.uniforms;
     u.uPos.value = s.pos; u.uAmt.value = s.done ? 0 : 1; u.uGlow.value = mix(C.wait, C.accent, s.live);
     const intro = s.intro == null ? 1 : s.intro;
-    [1, 2].forEach((k, i) => {
+    if (s.echo) layers(s.echo, s.top || { at: 0, fade: 0 }, intro);
+    else [1, 2].forEach((k, i) => {
       const e = layerEase(s.lead, k), z = k * GAP * (2 * e - 1) * intro;
       solids[i].visible = e <= 0.5; solids[i].position.z = z - THICK;
       rings[i].visible = e > 0.5; rings[i].position.z = z;
       const col = mix(C.e1, C.accent, s.ahead * (k === 1 ? 1 : 0.6));
       rings[i].material.uniforms.uColor.value = col; rings[i].material.uniforms.uSide.value = col;
     });
+    if (!s.echo) paintLayer(top, { tint: s.tint || 0 }, 0); // tint: the mark flashes the signal colour (the waitlist's refused write)
     const f = s.fetch, zSrc = 2 * GAP * (2 * layerEase(s.lead, 2) - 1) * intro;
     packets.forEach((m, j) => {
       const q = f ? Math.max(0, Math.min(1, f.q * 1.3 - j * 0.13)) : 0, on = f && q > 0 && q < 1;
@@ -133,8 +135,22 @@ export function createMark(canvas, opts = {}) {
     });
     renderer.render(scene, cam);
   }
-  function dispose() { renderer.dispose(); slabGeo.dispose(); ringGeo.dispose(); lidGeo.dispose(); }
+  // Figure 1 (Guard): each layer placed by hand. `at` is depth in echo steps (0 = level with the mark,
+  // 1 and 2 = the echo slots, negative = in front of it); `base` picks its colour by depth (0 mark, 1 echo-1,
+  // 2 echo-2), `tint` mixes in the signal colour and `fade` sinks it into the background.
+  const baseCol = (b) => (b <= 1 ? mix(C.mark, C.e1, Math.max(0, b)) : mix(C.e1, C.e2, Math.min(1, b - 1)));
+  const paintLayer = (m, l, b) => { const col = mix(mix(baseCol(b), C.accent, l.tint || 0), C.bg, l.fade || 0); m.material.uniforms.uColor.value = col; m.material.uniforms.uSide.value = mix(col, C.bg, 0.38); };
+  function layers(echo, tp, intro) {
+    echo.forEach((l, i) => {
+      solids[i].visible = (l.fade || 0) < 0.98; rings[i].visible = false;
+      solids[i].position.z = -l.at * GAP * intro - THICK; paintLayer(solids[i], l, l.base == null ? l.at : l.base);
+    });
+    top.position.z = -tp.at * GAP * intro - THICK; paintLayer(top, tp, 0);
+  }
+  function dispose() { rig.traverse((o) => o.material && o.material.dispose()); [slabGeo, ringGeo, lidGeo, dotGeo].forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss(); }
 
   readColors(); resize();
-  return { render, resize, readColors, dispose };
+  // compiles the shaders before the first frame (in parallel where the browser has KHR_parallel_shader_compile), so that frame is not one long task
+  const compile = () => renderer.compileAsync(scene, cam);
+  return { render, resize, readColors, dispose, compile };
 }
