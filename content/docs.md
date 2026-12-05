@@ -32,8 +32,8 @@ Agents that share one memory can overwrite each other. One agent reads a record.
 
 Guard sits between the agents and the memory and notes what each agent has read. On a write it checks that the agent saw the latest version. Your store is not replaced or migrated.
 
-- **Built:** report mode, protect mode, stale reads, a Python client (sync and async), a LangGraph store wrapper.
-- **Next:** the audit report. A Postgres adapter is planned.
+- **Built:** report mode, protect mode, stale reads, a Python client (sync and async), a LangGraph store wrapper, and write reservations on the ledger check (server side).
+- **Next:** the Python client reserves by default, then the audit report. A Postgres adapter is planned.
 - **Not yet:** a published package. Nothing is on PyPI.
 
 ## Report mode
@@ -104,7 +104,7 @@ Guard is not airtight. We would rather say so.
 - **Writes that skip BAiD are not seen.** Guard only knows what goes through it.
 - **Only what it saw.** A record the agent never read through BAiD comes back as `unchecked`. A dependency not named in `based_on` is not checked.
 - **A restart forgets.** What each agent had read is held in memory. Serve each tenant from one BAiD process.
-- **The wrapper's window is wider.** It covers the store write and the report back.
+- **The wrapper's window is closing.** A store wrapper's check can now reserve the write it lets through, so of two checks on one record only one passes ([ADR-017](https://github.com/froth-labs/BAiD/blob/main/docs/adr/017-record-the-write-on-check.md), built in the server). The Python wrapper starts using it next; until then its window covers the store write and the report back.
 
 Details: [ADR-012]({{launch.repo}}/blob/main/docs/adr/012-guard-stale-writes-shadow.md), [ADR-014]({{launch.repo}}/blob/main/docs/adr/014-ledger-api-for-wrappers.md).
 

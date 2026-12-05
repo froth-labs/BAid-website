@@ -33,7 +33,7 @@ When several agents share one memory, one will write over a change it never saw.
 ## Built in the open, in this order.
 
 1. **Done: report and protect mode.** Guard flags writes made from an outdated view, and can refuse them. Merged in the open repo.
-2. **Now: your store.** A Python client and a LangGraph store wrapper are built. The audit report is next; a Postgres adapter is planned.
+2. **Now: your store.** A Python client and a LangGraph store wrapper are built, and the server can reserve a checked write so two racing agents cannot both pass. Next: the client reserves by default, then the audit report. A Postgres adapter is planned.
 3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
 
 [View on GitHub]({{launch.repo}})
