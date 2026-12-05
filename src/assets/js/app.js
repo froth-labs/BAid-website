@@ -159,7 +159,7 @@ const dwell = $('[data-dwell]');
 if (dwell) { const t0 = performance.now(); setInterval(() => { if (!document.hidden) dwell.textContent = Math.floor((performance.now() - t0) / 1000); }, 1000); }
 
 // ---- the hero film (only rendered when its files exist): starts after load, plays only while on screen;
-// under Reduce motion and in the Agent view it stops on its first frame, which is the poster.
+// under Reduce motion it goes back to the poster (beat 4 of the story, load() resets to it); in the Agent view it pauses.
 // In the one-column layout (film below the form) it waits for the first touch, scroll or key: its first frame would
 // otherwise replace the poster as the page's LCP on phones (measured: LCP 2.6 s -> 3.8 s). ----
 const heroVideo = $('.hero-video');
@@ -167,7 +167,7 @@ if (heroVideo) {
   let ready = false, seen = false;
   const sync = () => {
     if (ready && seen && !reduce.matches && currentView() !== 'agent') return void heroVideo.play().catch(() => {});
-    heroVideo.pause(); if (heroVideo.readyState && reduce.matches) heroVideo.currentTime = 0;
+    heroVideo.pause(); if (heroVideo.readyState && reduce.matches) heroVideo.load();
   };
   const go = () => { ready = true; sync(); };
   const loaded = () => { if (!matchMedia('(max-width: 980px)').matches) return go();

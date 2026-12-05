@@ -1,7 +1,7 @@
 // Background art pipeline: media-raw/<id>.png|jpg|webp -> src/assets/media/<id>.avif + .webp (1600w)
 // and <id>-2800.avif + .webp (2800w, for srcset). Ids: problem, guard, bg-next, bg-waitlist.
 // Hero video: media-raw/hero-video.mp4 (rendered by tools/hero-scene.mjs, 4:5) -> src/assets/media/hero-video.mp4 (H.264)
-// + .webm (VP9), 1000 wide, aspect kept, no audio, each <= 3 MB, plus hero-video-poster.avif (first frame). Needs ffmpeg and ffprobe on PATH.
+// + .webm (VP9), 1000 wide, aspect kept, no audio, each <= 3 MB, plus hero-video-poster.avif (the frame at POSTER_AT). Needs ffmpeg and ffprobe on PATH.
 // Usage: node tools/media.mjs [id ...]   (id "hero-video" converts only the video)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,7 @@ import sharp from 'sharp';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = path.join(ROOT, 'media-raw'), OUT = path.join(ROOT, 'src/assets/media');
 const IDS = ['problem', 'guard', 'bg-next', 'bg-waitlist'], VIDEO = 'hero-video';
+const POSTER_AT = 6.9; // seconds: beat 4 of the Guard story (stale write pushed back, the whole story in one still)
 const want = process.argv.slice(2).length ? process.argv.slice(2) : [...IDS, VIDEO];
 const kb = (f) => (fs.statSync(f).size / 1024).toFixed(0).padStart(5) + ' KB';
 
@@ -57,7 +58,7 @@ async function heroVideo() {
     console.log(`${VIDEO}.${ext}  ${W}w  ${kb(out)}${size > MAX ? '   (still over 3 MB: shorten the clip)' : ''}`);
   }
   const png = path.join(OUT, `${VIDEO}-poster.png`), poster = path.join(OUT, `${VIDEO}-poster.avif`);
-  ff('-i', src, '-frames:v', '1', '-vf', scale, png); // the first frame, so the poster matches what plays
+  ff('-ss', String(POSTER_AT), '-i', src, '-frames:v', '1', '-vf', scale, png); // phones and Reduce motion show this still
   await sharp(png).avif({ quality: 62, effort: 6 }).toFile(poster); fs.rmSync(png);
   console.log(`${VIDEO}-poster  avif ${kb(poster)}`);
   return true;
