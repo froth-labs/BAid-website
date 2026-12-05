@@ -150,5 +150,7 @@ export function createMark(canvas, opts = {}) {
   function dispose() { rig.traverse((o) => o.material && o.material.dispose()); [slabGeo, ringGeo, lidGeo, dotGeo].forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss(); }
 
   readColors(); resize();
-  return { render, resize, readColors, dispose };
+  // compiles the shaders before the first frame (in parallel where the browser has KHR_parallel_shader_compile), so that frame is not one long task
+  const compile = () => renderer.compileAsync(scene, cam);
+  return { render, resize, readColors, dispose, compile };
 }

@@ -16,11 +16,16 @@ function webgl() { // probe on a throwaway canvas, so a browser without WebGL ne
 export async function init(box) {
   if (reduce.matches || document.documentElement.dataset.view === 'agent' || (navigator.webdriver && !/[?&]gl\b/.test(location.search)) || !webgl()) return;
   const { createMark } = await import(box.dataset.mark);
+  // probe, context, shaders and first frame each run in their own task, so none of them holds up scrolling
+  const task = () => new Promise((r) => setTimeout(r, 0));
+  await task();
   const canvas = document.createElement('canvas');
   canvas.className = 'cta-gl';
   box.append(canvas);
   let m;
   try { m = createMark(canvas); } catch (e) { canvas.remove(); throw e; }
+  await m.compile().catch(() => {}); // a failed async compile only means the first frame compiles them
+  await task();
 
   const s = { lead: 0, pos: 0, live: 0, ahead: 0, done: true, tint: 0, tiltX: 0, tiltY: 0 }, aim = { x: 0, y: 0 };
   let raf = 0, seen = false, flashAt = 0;

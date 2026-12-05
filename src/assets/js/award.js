@@ -122,6 +122,13 @@ function next() {
   } });
 }
 
+// ---- hero glass: as the hero scrolls away the echo panes slide apart like drawers (transform only, desktop pointer) ----
+function drawers() {
+  const panes = $$('.hero-glass .pane');
+  if (!panes.length || !fine.matches) return;
+  gsap.to(panes, { y: (i) => (i + 1) * 7, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.4 } });
+}
+
 // ---- footer wordmark: letters rise in, staggered, scrubbed ----
 function footWord() {
   const word = $('.foot-word span');
@@ -144,7 +151,7 @@ function navHide() {
     const y = scrollY, d = y - last;
     if (Math.abs(d) < 6) return;
     last = y;
-    if (y < 140 || d < 0 || nav.matches(':focus-within') || open()) show(); else root.classList.add('nav-away');
+    if (y < 140 || d < 0 || nav.contains(document.activeElement) || open()) show(); else root.classList.add('nav-away');
   };
   const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(frame); } };
   addEventListener('scroll', onScroll, { passive: true });
@@ -186,7 +193,7 @@ function start() {
   // the first screen is set up now (it must be hidden before .fx lands); the rest waits for an idle moment to keep load work small
   const top = $$('main > *').slice(0, 1); // no layout reads here: the hero is the first screen
   const near = (el) => top.some((b) => b.contains(el));
-  ctx = gsap.context(() => { lines(near); figures(near); });
+  ctx = gsap.context(() => { lines(near); figures(near); drawers(); });
   const later = () => { if (ctx) ctx.add(() => { lines((el) => !near(el)); figures((el) => !near(el)); approach(); next(); numbers(); footWord(); ScrollTrigger.refresh(); }); if (ctx) { navHide(); watchHeight(); } };
   // below-the-fold setup waits for the first scroll or touch (or a few seconds) so it never competes with the first paint
   let done = false, t = 0;

@@ -11,7 +11,7 @@
   background: var(--surface); border-color: var(--line-2);
   -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
 }
-.chat-panel, .menu-panel, .dock .seg { background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* floating panels and the dock stay solid: a blur behind a 94%-opaque panel was invisible but re-rendered on every scrolled frame */
 .node--baid, .plan--main { background: var(--surface); border-color: var(--accent); }
 /* one box scale: cards 12px radius, 1px --line-2 border, 24px padding; controls 8px; inner radius = outer minus padding, never below 4px; no frame inside a frame */
 .node, .member, .plan, .nx, .nfig, .code, .table-wrap, .doc-aside { border-radius: 12px; border-color: var(--line-2); }

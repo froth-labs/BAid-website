@@ -73,7 +73,7 @@ function grid(canvas) {
     // the grid holds still; it only redraws while the pointer is moving across it
     if (seen && !document.hidden && !reduce.matches && Math.abs(tx - mx) + Math.abs(ty - my) > 0.4) raf = requestAnimationFrame(draw);
   };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  const kick = () => { if (!raf && canvas.isConnected) raf = requestAnimationFrame(draw); }; // ripple.js removes the grid when it takes over
   read(); size(); kick();
   new ResizeObserver(() => { size(); kick(); }).observe(canvas);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kick(); }).observe(canvas);
@@ -179,9 +179,13 @@ export function initFx() {
   const lines = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { lines.unobserve(e.target); e.target.classList.add('is-seen'); } }), { rootMargin: '0px 0px -10% 0px' });
   $$('.sec').forEach((s) => lines.observe(s));
 
-  // scroll progress under the nav
-  let ticking = false;
-  const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; const max = document.documentElement.scrollHeight - innerHeight; root.style.setProperty('--scroll', max > 0 ? (scrollY / max).toFixed(4) : 0); root.style.setProperty('--sy', Math.min(scrollY, 1400).toFixed(0)); }); };
+  // scroll progress under the nav. Set on the nav, never on <html>: a custom property on the root restyles the whole page every frame.
+  const nav = document.querySelector('.nav');
+  let ticking = false, max = 1;
+  const measure = () => { max = document.documentElement.scrollHeight - innerHeight; };
+  const onScroll = () => { if (ticking || !nav) return; ticking = true; requestAnimationFrame(() => { ticking = false; nav.style.setProperty('--scroll', max > 0 ? (scrollY / max).toFixed(4) : 0); }); };
+  new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
+  addEventListener('resize', measure); measure();
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   if (fine.matches) pointer();

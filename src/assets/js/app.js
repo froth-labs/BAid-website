@@ -142,6 +142,10 @@ if (dwell) { const t0 = performance.now(); setInterval(() => { if (!document.hid
 const heroVideo = $('.hero-video');
 if (heroVideo) { const sync = () => (reduce.matches ? heroVideo.pause() : heroVideo.play().catch(() => {})); reduce.addEventListener('change', sync); sync(); }
 
+// ---- the hero's ripple field (ripple.js), once the intro has opened ----
+const rippleCanvas = $('[data-ripple]');
+if (rippleCanvas) introOpen.then(() => import('./ripple.js')).then((m) => m.init(rippleCanvas)).catch((e) => console.warn('ripple field unavailable', e));
+
 // ---- the figure ----
 if ($('[data-demo]')) import('./demo.js').then((m) => m.init($('[data-demo]'), site.demo));
 

@@ -239,14 +239,10 @@ html:not([data-view="agent"]) .dock:not(:focus-within) { animation: dock-away li
 /* phones: the chat button would sit on the full-width waitlist button, so it steps aside there too (contact stays in the footer) */
 @media (max-width: 560px) { .chat:not(:focus-within):not(:has([aria-expanded="true"])) { animation: dock-away linear; animation-timeline: --wl; animation-range: cover; } }
 
-/* ---------- a little parallax on scroll ---------- */
-.fx .hero-bg { transform: translateY(calc(var(--sy, 0) * .12px)); }
-.fx .hero::before { transform: translateY(calc(var(--sy, 0) * .2px)); }
 
 /* "Reduce motion" in the dock */
 .reduce-motion.fx [data-reveal] { opacity: 1; transform: none; filter: none; }
 .reduce-motion .nav-in > * { animation: none; } .reduce-motion .aura, .reduce-motion .cursor { display: none; }
-.reduce-motion.fx .hero-bg, .reduce-motion.fx .hero::before { transform: none; }
 .reduce-motion.js:not(.fx) .fig-wrap, .reduce-motion.js:not(.fx) .pagehead .wrap { opacity: 1; animation: none; }
 
 /* ---------- intro: the mark is pulled apart and the page opens between its strokes ----------

@@ -112,7 +112,6 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 /* the wires in "what we are building" all flow again, a little slower than at first */
 .wire i { animation-duration: 1.5s; } .wire i:nth-child(2) { animation-duration: 1s; } .wire--a i:nth-child(3) { animation-duration: 2.2s; } .wire--b i:nth-child(2) { animation-duration: 2s; }
 .foot-brand .dot { animation: ping 2.4s var(--ease) infinite; }
-.fx .hero-bg, .fx .hero::before { transform: none; }
 /* arrivals: headings still rise word by word; everything else is a short, plain fade */
 .fx [data-reveal] { transform: translateY(12px); filter: none; }
 .fx [data-reveal].in { transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 50ms); }

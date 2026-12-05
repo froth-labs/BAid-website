@@ -105,16 +105,17 @@ function renderBlocks(page, ctx) {
       const status = t.find((x) => x.type === 'paragraph' && x.text.startsWith('Status:'));
       const acts = t.find(isActions), paras = t.filter((x) => x.type === 'paragraph' && x !== status && x !== acts);
       const wl = acts && acts.tokens.some((l) => l.href === '#waitlist');
-      // full-bleed visual layers behind the copy: the optional hero video (only when its files exist, see build.mjs) and the ripple canvas
+      // full-bleed visual layers behind the copy: the optional hero video (only when its files exist, see build.mjs) and the ripple canvas;
+      // the copy sits on a glass pane with two echo panes behind it (.hero-glass, award.css)
       const v = ctx.heroVideo;
       const video = v ? `<video class="hero-video" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true" poster="${v.poster}" width="${v.w}" height="${v.h}">${v.sources.map((s) => `<source src="${s.src}" type="${s.type}">`).join('')}</video>` : '';
       return `<section class="hero">${video}<canvas class="hero-ripple" data-ripple aria-hidden="true"></canvas><canvas class="hero-bg" data-grid aria-hidden="true"></canvas><div class="wrap">
-        <div class="hero-copy">
+        <div class="hero-glass"><i class="pane" aria-hidden="true"></i><i class="pane" aria-hidden="true"></i><div class="hero-copy">
           ${status ? `<p class="status mono"><span class="dot" aria-hidden="true"></span>${inline(status.tokens).replace(/^Status:\s*/, '')}</p>` : ''}
           <h1>${inline(h1.tokens).replace('</em>', '<span class="caret" aria-hidden="true"></span></em>')}</h1>
           ${paras.map((p) => `<p class="lede">${inline(p.tokens)}</p>`).join('')}
           ${wl ? form(false) : acts ? buttons(acts) : ''}
-        </div>
+        </div></div>
       </div></section>`;
     },
     // The problem: headline, a sentence or two, and fig. 1 (two agents, one record). The list and paragraphs after
