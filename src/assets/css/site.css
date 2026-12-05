@@ -241,7 +241,7 @@ td code, .prose code, .doc code { font-family: var(--mono); font-size: .9em; }
 
 /* ---------- agent view ---------- */
 .agent { display: none; padding-block: 28px clamp(64px, 9vw, 112px); }
-/* The Agent view is one Markdown document: everything designed (nav, intro, field, art, dock, chat, cursor light, footer) goes. */
+/* The Agent view is one Markdown document: everything designed (nav, mesh, art, dock, chat, cursor light, footer) goes. */
 html[data-view="agent"] body > :not(.agent):not(script) { display: none !important; }
 html[data-view="agent"] .agent { display: block; }
 .agent-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; margin-bottom: 28px; border-bottom: 1px solid var(--line); font-size: 13px; }

@@ -29,7 +29,7 @@ function start() {
   if (lenis || reduce.matches || !fine.matches || navigator.webdriver) return;
   lenis = new Lenis({ autoRaf: false, duration: 1.1, allowNestedScroll: true });
   lenis.on('scroll', sync);
-  gsap.ticker.add(tick);
+  gsap.ticker.add(tick, false, true); // first on the ticker, so everything drawn after it (ripple.js) sees this frame's scroll
   gsap.ticker.lagSmoothing(0);
   document.addEventListener('click', onClick);
 }

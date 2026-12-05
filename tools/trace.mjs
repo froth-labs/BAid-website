@@ -15,7 +15,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900 });
 if (flags.cpu) await page.emulateCPUThrottling(+flags.cpu);
 await page.evaluateOnNewDocument(() => {
-  try { sessionStorage.setItem('baid-intro', '1'); localStorage.setItem('baid-view', 'human'); localStorage.removeItem('baid-motion'); } catch {}
+  try { localStorage.setItem('baid-view', 'human'); localStorage.removeItem('baid-motion'); } catch {}
   window.__frames = []; let last = 0;
   const f = (t) => { if (window.__rec) window.__frames.push(t - last); last = t; requestAnimationFrame(f); };
   requestAnimationFrame(f);

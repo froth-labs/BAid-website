@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { LOGO, strokeVertices, centreline, svgPath, outlinePath } from './logo-geometry.mjs';
 import { ECHO_STEP } from './assets/js/schedule.js';
-import { fieldTiles } from './field.mjs';
 import { getCSP, BASE_HEADERS, HSTS } from './headers.mjs';
 import { THEME_404_JS } from './inline.mjs';
 import { WAITLIST_FIELDS, WAITLIST_PATH } from './waitlist-schema.mjs';
@@ -178,8 +177,6 @@ export async function build(opts = {}) {
   const entry = (name) => '/' + path.relative(out, path.resolve(Object.keys(js.metafile.outputs).find((o) => js.metafile.outputs[o].entryPoint && path.basename(o).startsWith(name + '-')))).split(path.sep).join('/');
   const assets = { css: cssName, app: entry('app'), mark: entry('mark3d'), docs: entry('docs') };
   fs.copyFileSync(path.join(ROOT, 'node_modules/three/LICENSE'), path.join(out, 'assets/js/three.LICENSE.txt'));
-  fs.mkdirSync(path.join(out, 'assets/img'), { recursive: true });
-  for (const [name, body] of Object.entries(fieldTiles())) fs.writeFileSync(path.join(out, 'assets/img', name), body); // background field, see src/field.mjs
   fs.mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
   for (const [from, to] of [['geist-sans/Geist-Variable.woff2', 'Geist-Variable.woff2'], ['geist-mono/GeistMono-Variable.woff2', 'GeistMono-Variable.woff2']])
     fs.copyFileSync(path.join(ROOT, 'node_modules/geist/dist/fonts', from), path.join(out, 'assets/fonts', to));
@@ -277,7 +274,6 @@ export async function build(opts = {}) {
     '/assets/css/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/js/*', '  Cache-Control: public, max-age=31536000, immutable', '',
     '/assets/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
-    '/assets/img/*', '  Cache-Control: public, max-age=86400', '',
     '/assets/media/*', '  Cache-Control: public, max-age=86400', '',
     '/assets/brand/*', '  Cache-Control: public, max-age=86400', '',
     '/og/*', '  Cache-Control: public, max-age=86400', '',

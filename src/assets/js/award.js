@@ -122,11 +122,15 @@ function next() {
   } });
 }
 
-// ---- hero glass: as the hero scrolls away the echo panes slide apart like drawers (transform only, desktop pointer) ----
+// ---- hero glass: as the hero scrolls away the panes part like drawers in depth: the front pane rises ahead of the page,
+// the echo panes fall behind it and step back (scale), so their edges stack up below it. Scrubbed over the first 480px,
+// transform only, desktop pointer; phones keep the panes still (and nothing moves under Reduce motion: the context reverts).
 function drawers() {
-  const panes = $$('.hero-glass .pane');
-  if (!panes.length || !fine.matches) return;
-  gsap.to(panes, { y: (i) => (i + 1) * 7, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.4 } });
+  const front = $('.hero-glass .hero-copy'), panes = $$('.hero-glass .pane');
+  if (!front || !fine.matches) return;
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { start: 0, end: 480, scrub: 0.4 } })
+    .to(front, { y: -36 }, 0)
+    .to(panes, { y: (i) => 40 * (i + 1), scale: (i) => 1 - 0.03 * (i + 1), transformOrigin: '50% 100%' }, 0);
 }
 
 // ---- footer wordmark: letters rise in, staggered, scrubbed ----

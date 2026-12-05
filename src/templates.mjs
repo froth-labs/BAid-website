@@ -42,14 +42,6 @@ export function markSvg(lg, { cls = '', interactive = false, follow = false, vie
   return `<svg class="mark ${cls}" viewBox="${viewBox}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${echo(2)}${echo(1)}<g class="mark-top">${strokes}</g>${extra}</svg>`;
 }
 
-// ---------- intro ----------
-// The opening curtain: the two strokes of the mark, each with its own half of the screen.
-// They are pulled apart and the page opens between them (src/assets/js/intro.js).
-// Shown only when the <head> script adds html.intro, so with JavaScript off it never appears.
-function introCurtain(lg) {
-  const one = (i) => `<svg class="intro-mark intro-mark--${'ab'[i]}" viewBox="258 176 508 672" fill="none" stroke-width="${lg.w}" stroke-linecap="round" stroke-linejoin="round">${[2, 1].map((k) => `<g class="mark-e${k} intro-e${k}"><path d="${lg.paths[i]}"/></g>`).join('')}<g class="mark-top"><path d="${lg.paths[i]}"/></g></svg>`;
-  return `<div class="intro-curtain" aria-hidden="true" data-intro><i class="intro-half intro-half--a"></i><i class="intro-half intro-half--b"></i><i class="intro-seam"></i>${one(0)}${one(1)}</div>`;
-}
 
 // ---------- blocks ----------
 function splitBy(tokens, depth) { // -> [{head, body:[]}] split on headings of a given depth
@@ -105,11 +97,11 @@ function renderBlocks(page, ctx) {
       const status = t.find((x) => x.type === 'paragraph' && x.text.startsWith('Status:'));
       const acts = t.find(isActions), paras = t.filter((x) => x.type === 'paragraph' && x !== status && x !== acts);
       const wl = acts && acts.tokens.some((l) => l.href === '#waitlist');
-      // full-bleed visual layers behind the copy: the optional hero video (only when its files exist, see build.mjs) and the ripple canvas;
+      // the optional hero video (only when its files exist, see build.mjs) behind the copy; the page-wide mesh canvas (ripple.js) shows through;
       // the copy sits on a glass pane with two echo panes behind it (.hero-glass, award.css)
       const v = ctx.heroVideo;
       const video = v ? `<video class="hero-video" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true" poster="${v.poster}" width="${v.w}" height="${v.h}">${v.sources.map((s) => `<source src="${s.src}" type="${s.type}">`).join('')}</video>` : '';
-      return `<section class="hero">${video}<canvas class="hero-ripple" data-ripple aria-hidden="true"></canvas><canvas class="hero-bg" data-grid aria-hidden="true"></canvas><div class="wrap">
+      return `<section class="hero">${video}<div class="wrap">
         <div class="hero-glass"><i class="pane" aria-hidden="true"></i><i class="pane" aria-hidden="true"></i><div class="hero-copy">
           ${status ? `<p class="status mono"><span class="dot" aria-hidden="true"></span>${inline(status.tokens).replace(/^Status:\s*/, '')}</p>` : ''}
           <h1>${inline(h1.tokens).replace('</em>', '<span class="caret" aria-hidden="true"></span></em>')}</h1>
@@ -349,9 +341,8 @@ ${hasOg ? `<meta property="og:image" content="${site}/og/${p.slug}.png">
 ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 </head>
 <body>
-${introCurtain(lg)}
 <a class="skip" href="#main">Skip to content</a>
-<div class="field" aria-hidden="true"><i class="field-base"></i><div class="field-lit"><i></i></div></div>
+<canvas class="mesh" data-ripple aria-hidden="true"></canvas>
 <header class="nav"><div class="wrap nav-in">
   <a class="brand" href="/" aria-label="${esc(config.name)} home">${markSvg(lg)}<span>${esc(config.name)}</span></a>
   <nav class="nav-links" aria-label="Primary">

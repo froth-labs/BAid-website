@@ -55,37 +55,6 @@ function parallax() {
 }
 function unparallax() { if (artCtx) artCtx.revert(); artCtx = null; }
 
-// Dot grid behind the hero. Dots near the pointer light up and lean away from it.
-function grid(canvas) {
-  const ctx = canvas.getContext('2d'), GAP = 44;
-  let w = 0, h = 0, dpr = 1, mx = -9999, my = -9999, tx = -9999, ty = -9999, raf = 0, seen = true, col = {};
-  const read = () => { const cs = getComputedStyle(root); col = { fg: cs.getPropertyValue('--muted').trim(), ac: (cs.getPropertyValue('--spot') || cs.getPropertyValue('--accent')).trim() }; };
-  const size = () => { const r = canvas.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2); w = r.width; h = r.height; canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  const draw = (now) => {
-    raf = 0; mx += (tx - mx) * 0.14; my += (ty - my) * 0.14;
-    ctx.clearRect(0, 0, w, h);
-    for (let y = GAP / 2; y < h; y += GAP) for (let x = GAP / 2; x < w; x += GAP) {
-      const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy), k = clamp(1 - d / 240), kk = k * k;
-      const push = kk * 11, px = d ? x + (dx / d) * push : x, py = d ? y + (dy / d) * push : y, r = 1 + kk * 2.1;
-      ctx.globalAlpha = 0.13 + kk * 0.7; ctx.fillStyle = kk > 0.02 ? col.ac : col.fg;
-      ctx.beginPath(); ctx.arc(px, py, r, 0, 6.2832); ctx.fill();
-    }
-    // the grid holds still; it only redraws while the pointer is moving across it
-    if (seen && !document.hidden && !reduce.matches && Math.abs(tx - mx) + Math.abs(ty - my) > 0.4) raf = requestAnimationFrame(draw);
-  };
-  const kick = () => { if (!raf && canvas.isConnected) raf = requestAnimationFrame(draw); }; // ripple.js removes the grid when it takes over
-  read(); size(); kick();
-  new ResizeObserver(() => { size(); kick(); }).observe(canvas);
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kick(); }).observe(canvas);
-  document.addEventListener('baid:theme', () => { read(); kick(); });
-  document.addEventListener('visibilitychange', kick);
-  if (fine.matches) {
-    const host = canvas.parentElement;
-    host.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; kick(); });
-    host.addEventListener('pointerleave', () => { tx = ty = mx = my = -9999; kick(); });
-  }
-}
-
 // Everything that follows the mouse: a soft light on the page, a ring on the cursor,
 // cards that tilt, headline letters that lift, echo layers that lean away.
 function pointer() {
@@ -96,15 +65,6 @@ function pointer() {
   let x = innerWidth / 2, y = innerHeight / 3, ax = x, ay = y, rx = x, ry = y, raf = 0, live = false;
   const followers = $$('[data-follow]'); let letters = [];
   let rects = [];
-  // the lit patch of the background field: only this small element moves, and its tiles are
-  // shifted back by the same amount so the marks stay put on the page
-  const lit = document.querySelector('.field-lit'), litTiles = lit && lit.firstElementChild, R = 210;
-  const litField = () => {
-    if (!lit) return; const ox = Math.round(x - R), oy = Math.round(y + scrollY - R);
-    lit.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
-    litTiles.style.webkitMaskPosition = litTiles.style.maskPosition = `${-ox}px ${-oy}px, ${12 - ox}px ${12 - oy}px`;
-  };
-  addEventListener('scroll', () => { if (live) litField(); }, { passive: true });
   const measure = () => { letters = $$('.hero h1 .c'); rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + scrollY]; }); };
   const loop = () => {
     raf = 0;
@@ -117,7 +77,7 @@ function pointer() {
   };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    x = e.clientX; y = e.clientY; litField();
+    x = e.clientX; y = e.clientY;
     if (!live) { live = true; root.classList.add('has-pointer'); measure(); }
     if (!raf) raf = requestAnimationFrame(loop);
     const t = e.target.closest ? e.target : null;
@@ -189,6 +149,4 @@ export function initFx() {
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   if (fine.matches) pointer();
-  const g = document.querySelector('[data-grid]');
-  if (g) grid(g);
 }

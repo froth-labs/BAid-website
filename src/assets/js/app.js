@@ -1,7 +1,5 @@
 // Theme, Human/Agent view, motion switch, copy buttons, waitlist form, command menu. The figure loads separately.
 import { reduce, setReduce } from './motion.js';
-import { playIntro } from './intro.js';
-const introOpen = playIntro();
 const root = document.documentElement;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -150,9 +148,9 @@ motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion
 let live = false;
 function startLive() {
   if (live || currentView() === 'agent') return; live = true;
-  import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
+  import('./fx.js').then(({ initFx }) => initFx()).catch((e) => console.warn('motion layer unavailable', e));
   const rippleCanvas = $('[data-ripple]');
-  if (rippleCanvas) introOpen.then(() => import('./ripple.js')).then((m) => m.init(rippleCanvas)).catch((e) => console.warn('ripple field unavailable', e));
+  if (rippleCanvas) import('./ripple.js').then((m) => m.init(rippleCanvas)).catch((e) => console.warn('ripple field unavailable', e));
 }
 startLive();
 document.addEventListener('baid:view', startLive);
