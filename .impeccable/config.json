@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-05T15:31:07.700Z",
+        "reason": "user confirmed: owner chose 'Clash Display + Geist' (headlines Clash, body Geist) on 2026-11-29; recorded in CLAUDE.md"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-05T15:31:07.718Z",
+        "reason": "user confirmed: same 2026-11-29 type choice, Geist Mono for labels; recorded in CLAUDE.md"
+      }
+    ]
+  }
+}
