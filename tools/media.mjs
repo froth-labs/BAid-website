@@ -1,7 +1,7 @@
 // Background art pipeline: media-raw/<id>.png|jpg|webp -> src/assets/media/<id>.avif + .webp (1600w)
 // and <id>-2800.avif + .webp (2800w, for srcset). Ids: problem, guard, bg-next, bg-waitlist.
-// Hero video: media-raw/hero-video.mp4 -> src/assets/media/hero-video.mp4 (H.264) + .webm (VP9), 1920 wide,
-// no audio, each <= 4 MB, plus hero-video-poster.avif (first frame). Needs ffmpeg and ffprobe on PATH.
+// Hero video: media-raw/hero-video.mp4 (rendered by tools/hero-scene.mjs, 4:5) -> src/assets/media/hero-video.mp4 (H.264)
+// + .webm (VP9), 1000 wide, aspect kept, no audio, each <= 3 MB, plus hero-video-poster.avif (first frame). Needs ffmpeg and ffprobe on PATH.
 // Usage: node tools/media.mjs [id ...]   (id "hero-video" converts only the video)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,15 +37,15 @@ for (const id of want) {
 }
 console.log(found ? `${found} file(s) converted into src/assets/media/${over ? `; ${over} over target` : ''}` : 'nothing to convert: put <id>.png|jpg|webp or hero-video.mp4 in media-raw/');
 
-// The video is decoration behind the hero: muted, so the audio track is dropped. Each file is capped at 4 MB:
+// The video is decoration in the hero's glass frame: muted, so the audio track is dropped. Each file is capped at 3 MB:
 // the bitrate ceiling is set from the clip's length, and the encode is retried 20% lower if a file still lands over.
 async function heroVideo() {
   const src = path.join(RAW, `${VIDEO}.mp4`);
   if (!fs.existsSync(src)) { console.log(`${VIDEO}: no media-raw/${VIDEO}.mp4 (skipped)`); return false; }
   const ff = (...a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a], { stdio: 'inherit' });
   const secs = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]).toString());
-  const MAX = 4 * 1024 * 1024, scale = 'scale=1920:-2:flags=lanczos';
-  for (const [ext, codec] of [['mp4', ['-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']], ['webm', ['-c:v', 'libvpx-vp9', '-crf', '34', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2']]]) {
+  const MAX = 3 * 1024 * 1024, W = 1000, scale = `scale=${W}:-2:flags=lanczos`; // -2 keeps the source's aspect (4:5)
+  for (const [ext, codec] of [['mp4', ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']], ['webm', ['-c:v', 'libvpx-vp9', '-crf', '31', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2']]]) {
     const out = path.join(OUT, `${VIDEO}.${ext}`);
     let kbps = Math.floor((MAX * 8 * 0.92) / secs / 1000);
     for (let i = 0; i < 4; i++) {
@@ -54,11 +54,11 @@ async function heroVideo() {
       kbps = Math.floor(kbps * 0.8);
     }
     const size = fs.statSync(out).size;
-    console.log(`${VIDEO}.${ext}  1920w  ${kb(out)}${size > MAX ? '   (still over 4 MB: shorten the clip)' : ''}`);
+    console.log(`${VIDEO}.${ext}  ${W}w  ${kb(out)}${size > MAX ? '   (still over 3 MB: shorten the clip)' : ''}`);
   }
   const png = path.join(OUT, `${VIDEO}-poster.png`), poster = path.join(OUT, `${VIDEO}-poster.avif`);
   ff('-i', src, '-frames:v', '1', '-vf', scale, png); // the first frame, so the poster matches what plays
-  await sharp(png).avif({ quality: 45, effort: 6 }).toFile(poster); fs.rmSync(png);
+  await sharp(png).avif({ quality: 62, effort: 6 }).toFile(poster); fs.rmSync(png);
   console.log(`${VIDEO}-poster  avif ${kb(poster)}`);
   return true;
 }

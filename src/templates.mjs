@@ -97,17 +97,18 @@ function renderBlocks(page, ctx) {
       const status = t.find((x) => x.type === 'paragraph' && x.text.startsWith('Status:'));
       const acts = t.find(isActions), paras = t.filter((x) => x.type === 'paragraph' && x !== status && x !== acts);
       const wl = acts && acts.tokens.some((l) => l.href === '#waitlist');
-      // the optional hero video (only when its files exist, see build.mjs) behind the copy; the page-wide mesh canvas (ripple.js) shows through;
-      // the copy sits on a glass pane with two echo panes behind it (.hero-glass, award.css)
+      // the copy sits on a glass pane with two echo panes behind it (.hero-glass, award.css); the page-wide mesh canvas (ripple.js) shows through.
+      // The optional hero film (only when its files exist, see build.mjs) sits in a glass frame beside it (below it on phones).
+      // preload="none" and no autoplay attribute: app.js starts it after load, so the poster is the only early request.
       const v = ctx.heroVideo;
-      const video = v ? `<video class="hero-video" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true" poster="${v.poster}" width="${v.w}" height="${v.h}">${v.sources.map((s) => `<source src="${s.src}" type="${s.type}">`).join('')}</video>` : '';
-      return `<section class="hero">${video}<div class="wrap">
+      const video = v ? `<div class="hero-visual" aria-hidden="true"><video class="hero-video" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" poster="${v.poster}" width="${v.w}" height="${v.h}">${v.sources.map((s) => `<source src="${s.src}" type="${s.type}">`).join('')}</video></div>` : '';
+      return `<section class="hero${v ? ' hero--film' : ''}"><div class="wrap">
         <div class="hero-glass"><i class="pane" aria-hidden="true"></i><i class="pane" aria-hidden="true"></i><div class="hero-copy">
           ${status ? `<p class="status mono"><span class="dot" aria-hidden="true"></span>${inline(status.tokens).replace(/^Status:\s*/, '')}</p>` : ''}
           <h1>${inline(h1.tokens).replace('</em>', '<span class="caret" aria-hidden="true"></span></em>')}</h1>
           ${paras.map((p) => `<p class="lede">${inline(p.tokens)}</p>`).join('')}
           ${wl ? form(false) : acts ? buttons(acts) : ''}
-        </div></div>
+        </div></div>${video}
       </div></section>`;
     },
     // The problem: headline, a sentence or two, and fig. 1 (two agents, one record). The list and paragraphs after
@@ -336,6 +337,7 @@ ${hasOg ? `<meta property="og:image" content="${site}/og/${p.slug}.png">
 <meta name="twitter:image" content="${site}/og/${p.slug}.png">` : ''}
 <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ClashDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
+${p.slug === 'index' && ctx.heroVideo ? `<link rel="preload" href="${ctx.heroVideo.poster}" as="image" type="image/avif" fetchpriority="high">` : ''}
 <link rel="stylesheet" href="${ctx.assets.css}">
 <script>${THEME_JS}</script>
 ${ld.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}

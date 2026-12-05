@@ -98,6 +98,21 @@ html:not(.reduce-motion) :is(.sec-body > p, .sec-body li, .sec-body dd, .lede, .
 @media (min-width: 981px) { .hero-glass .hero-copy { max-width: calc(760px + 2 * var(--pad)); } }
 @media (max-width: 980px) { .hero { display: flex; align-items: center; min-height: calc(100svh - var(--nav-h) - 1px); } .hero .wrap { width: 100%; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .hero-glass .hero-copy { background: color-mix(in srgb, var(--bg) 70%, transparent); } }
+/* the hero film (tools/hero-scene.mjs, "record versions") in a square glass frame: right of the copy on desktop, below the form on phones.
+   aspect-ratio reserves its box before the poster arrives (no layout shift). The film is always ink, so the frame keeps the dark
+   theme's glass edge in both themes. No backdrop blur: nothing shows through the film. While it is on screen the headline caret is
+   neutral, so its orange slab is the one orange in view (ripple.js also holds back the mesh's orange snap). */
+.hero-visual { position: relative; aspect-ratio: 4 / 5; border: 1px solid var(--line-2); background: #0A0A0B;
+  --glass-hi: rgba(241, 227, 204, .2); --glass-sheen: rgba(241, 227, 204, .07); }
+.hero-video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hero-visual::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 1px 1px 0 var(--glass-hi), inset -1px -1px 0 var(--glass-sheen);
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 22%), linear-gradient(90deg, var(--glass-sheen), transparent 10%); }
+.hero--film .caret { background: var(--fg); }
+@media (min-width: 981px) {
+  .hero--film .wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 440px); gap: clamp(40px, 5vw, 88px); align-items: center; }
+}
+@media (max-width: 980px) { .hero-visual { width: min(100%, 560px); margin-top: clamp(44px, 9vw, 64px); } }
 
 /* ---------- docs page ---------- */
 .doc-aside { padding: 0; border: 0; background: none; display: grid; gap: 20px; max-height: calc(100svh - var(--nav-h) - 48px); overflow-y: auto; }

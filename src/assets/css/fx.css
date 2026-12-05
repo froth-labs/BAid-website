@@ -33,12 +33,9 @@
 .hero { position: relative; overflow: hidden; isolation: isolate; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
   background: radial-gradient(46% 60% at 80% 42%, var(--tint-live), transparent 70%), radial-gradient(40% 55% at 6% 96%, var(--tint-wait), transparent 70%); }
-/* the optional hero video sits behind the copy, absolutely placed so it never shifts layout; hidden under Reduce motion (app.js also pauses it) */
-.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -2; object-fit: cover; opacity: .6; }
 /* the page-wide mesh (ripple.js): one fixed viewport canvas behind all content, on every page; empty until the script draws.
    100lvh so a phone's collapsing address bar does not resize it. */
 .mesh { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; z-index: -3; pointer-events: none; }
-.reduce-motion .hero-video { display: none; }
 .fig-wrap { min-width: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
 .caret { display: inline-block; width: .075em; height: .78em; margin-left: .07em; vertical-align: -.04em; background: var(--wait); border-radius: 1px; animation: blink 1.15s steps(1) infinite; }

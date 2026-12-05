@@ -41,6 +41,7 @@ export function init(canvas) {
   let w = 0, h = 0, dpr = 1, sp = 50, cols = 0, rows = 0, n = 0, m = 0, J0 = 0, on = false, seen = true, timer = 0, until = 0;
   let rx, ry, dx, dy, vx, vy, X, Y, S, lvl, la, lb, rest, broken, ripples = [], orange = null, lastOrange = -1e9, last = { x: -1e4, y: -1e4, t: 0 };
   let fg = '', accent = '', calmRects = [], heroBottom = 0, glassText = [];
+  const film = document.querySelector('.hero-video'); // while the hero film (its orange slab) is in view, the mesh never snaps orange: one orange at a time
   const colours = () => { const cs = getComputedStyle(root); fg = cs.getPropertyValue('--fg').trim(); accent = cs.getPropertyValue('--accent').trim(); };
 
   // text columns and cards, in page coordinates (the hero is left out: its pane is glass, not calm)
@@ -127,7 +128,7 @@ export function init(canvas) {
       if (!broken[e] && strain > P.snap) {
         broken[e] = 1;
         const x = rx[a], y = ry[a] - top;
-        if (!orange && now - lastOrange > P.orangeGap && x > 0 && x < w && y > 0 && y < h && Math.random() < P.orangeChance) { orange = { e, t: now }; lastOrange = now; }
+        if (!orange && !(film && top < heroBottom) && now - lastOrange > P.orangeGap && x > 0 && x < w && y > 0 && y < h && Math.random() < P.orangeChance) { orange = { e, t: now }; lastOrange = now; }
       } else if (broken[e] && strain < P.mend) broken[e] = 0;
     }
     if (orange && now - orange.t > P.orangeMs) orange = null;

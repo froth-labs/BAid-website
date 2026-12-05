@@ -158,9 +158,25 @@ document.addEventListener('baid:view', startLive);
 const dwell = $('[data-dwell]');
 if (dwell) { const t0 = performance.now(); setInterval(() => { if (!document.hidden) dwell.textContent = Math.floor((performance.now() - t0) / 1000); }, 1000); }
 
-// ---- the hero video (only rendered when its files exist): hidden by CSS and paused under Reduce motion ----
+// ---- the hero film (only rendered when its files exist): starts after load, plays only while on screen;
+// under Reduce motion and in the Agent view it stops on its first frame, which is the poster.
+// In the one-column layout (film below the form) it waits for the first touch, scroll or key: its first frame would
+// otherwise replace the poster as the page's LCP on phones (measured: LCP 2.6 s -> 3.8 s). ----
 const heroVideo = $('.hero-video');
-if (heroVideo) { const sync = () => (reduce.matches || currentView() === 'agent' ? heroVideo.pause() : heroVideo.play().catch(() => {})); reduce.addEventListener('change', sync); document.addEventListener('baid:view', sync); sync(); }
+if (heroVideo) {
+  let ready = false, seen = false;
+  const sync = () => {
+    if (ready && seen && !reduce.matches && currentView() !== 'agent') return void heroVideo.play().catch(() => {});
+    heroVideo.pause(); if (heroVideo.readyState && reduce.matches) heroVideo.currentTime = 0;
+  };
+  const go = () => { ready = true; sync(); };
+  const loaded = () => { if (!matchMedia('(max-width: 980px)').matches) return go();
+    const first = () => { ['pointerdown', 'touchstart', 'scroll', 'keydown'].forEach((t) => removeEventListener(t, first)); go(); };
+    ['pointerdown', 'touchstart', 'scroll', 'keydown'].forEach((t) => addEventListener(t, first, { passive: true })); };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }).observe(heroVideo);
+  if (document.readyState === 'complete') loaded(); else addEventListener('load', loaded, { once: true });
+  reduce.addEventListener('change', sync); document.addEventListener('baid:view', sync);
+}
 
 
 // ---- the figure ----
