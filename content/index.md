@@ -102,6 +102,17 @@ Only our own synthetic demo on a laptop, shown above with its cost. We have no c
 Yes. The code is at [{{launch.repo}}]({{launch.repo}}).
 :::
 
+::: team id=team label="Team"
+## Who is building this.
+
+BAiD is built by Froth Labs, a small team that would rather show a trace than a slide.
+
+- **Soumadip.** Building BAiD. [X](https://x.com/SoumCloud) [GitHub](https://github.com/SoumaCloud) [LinkedIn](https://www.linkedin.com/in/soumadip-patra-537632323/)
+- **Sanmay.** Building BAiD. [X](https://x.com/sanmayanand_) [GitHub](https://github.com/SanmayAnand) [LinkedIn](https://www.linkedin.com/in/sanmay-anand-8b687b31b/)
+
+[Message us at {{x.handle}}]({{x.url}})
+:::
+
 <!-- teaser -->
 ::: waitlist id=waitlist label="Waitlist"
 ## Find out what your agents are overwriting.

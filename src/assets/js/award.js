@@ -17,7 +17,7 @@ const inAgent = (el) => el.closest('[data-agent]');
 // motion tokens (CSS twins in award.css :root): arrivals expo.out, drawn lines power2.inOut, scrub none
 export const M = { ease: 'expo.out', line: 'power2.inOut', fb: 0.18, ui: 0.45, moment: 0.9, chars: 0.5, lines: 0.06 };
 
-export const LINE_SEL = '.pagehead .lede, .sec-body > p:not(.actions), .sec-head .sub';
+export const LINE_SEL = '.pagehead .lede, .sec-body > p:not(.actions):not(.team-cta), .sec-head .sub'; // team-cta is a pill link: a line mask would clip its border
 
 let ctx = null, undo = [];
 
