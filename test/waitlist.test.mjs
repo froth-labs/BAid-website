@@ -34,3 +34,10 @@ test('CSP allows exactly the inline scripts we ship, by hash', async () => {
   for (const js of [THEME_JS, THEME_404_JS]) assert.ok(csp.includes(`'sha256-${createHash('sha256').update(js).digest('base64')}'`));
   assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp));
 });
+
+test('motion ignores the OS reduced-motion setting (owner decision; the footer switch is the opt-out)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readdirSync('src/assets/js').map((f) => fs.readFileSync(`src/assets/js/${f}`, 'utf8')).join('\n') + fs.readFileSync('src/assets/css/site.css', 'utf8');
+  assert.ok(!/matchMedia\(\s*['"]\(prefers-reduced-motion/.test(src.replace(/\/\/.*$/gm, '')), 'no code may read prefers-reduced-motion');
+  assert.match(fs.readFileSync('src/assets/js/scroll.js', 'utf8'), /respectReducedMotion:\s*false/, 'Lenis must not follow the OS setting');
+});

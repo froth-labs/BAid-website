@@ -27,7 +27,7 @@ function onClick(e) {
 
 function start() {
   if (lenis || reduce.matches || !fine.matches || navigator.webdriver) return;
-  lenis = new Lenis({ autoRaf: false, duration: 1.1, allowNestedScroll: true });
+  lenis = new Lenis({ autoRaf: false, duration: 1.1, allowNestedScroll: true, respectReducedMotion: false }); // owner: the OS setting must not change the site; the footer switch is the opt-out
   lenis.on('scroll', sync);
   gsap.ticker.add(tick, false, true); // first on the ticker, so everything drawn after it (ripple.js) sees this frame's scroll
   gsap.ticker.lagSmoothing(0);
