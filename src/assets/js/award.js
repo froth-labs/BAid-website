@@ -1,5 +1,5 @@
 // Award-site motion patterns: button magnet and text roll, line reveals, figure frames that draw themselves,
-// the numbers section scrubbed by scroll, the footer wordmark rising, ticker velocity, and a nav that steps aside.
+// the numbers growing once, the footer wordmark rising, and a nav that steps aside.
 // Decoration only: with JS off or motion reduced nothing here runs and the page is complete and still.
 // Everything scroll-driven lives in one gsap.context so turning motion off mid-visit reverts it in one call.
 import { reduce } from './motion.js';
@@ -45,27 +45,25 @@ function figures(pick) {
     el.append(edge);
     undo.push(() => edge.remove());
     const [t, r, b, l] = edge.children, kids = [...el.children].filter((c) => c !== edge);
-    gsap.set(el, { borderColor: 'transparent', '--fa': 0 });
+    gsap.set(el, { borderColor: 'transparent' });
     gsap.set(kids, { clipPath: 'inset(0% 100% 0% 0%)' });
     gsap.set([t, b], { scaleX: 0 }); gsap.set([r, l], { scaleY: 0 });
     ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'max', once: true, onEnter() {
-      gsap.timeline({ defaults: { ease: M.line }, onComplete() { gsap.set(el, { clearProps: 'borderColor,--fa' }); gsap.set(kids, { clearProps: 'clipPath' }); edge.style.display = 'none'; } })
+      gsap.timeline({ defaults: { ease: M.line }, onComplete() { gsap.set(el, { clearProps: 'borderColor' }); gsap.set(kids, { clearProps: 'clipPath' }); edge.style.display = 'none'; } })
         .to(t, { scaleX: 1, duration: 0.3 })
         .to(r, { scaleY: 1, duration: 0.2 }, '>-0.1')
         .to(b, { scaleX: 1, duration: 0.3 }, '>-0.1')
         .to(l, { scaleY: 1, duration: 0.2 }, '>-0.1')
-        .to(el, { '--fa': 1, duration: 0.4, ease: 'none' }, 0.1)
         .to(kids, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7, ease: M.ease }, 0.2); // frame draw + wipe end at 0.9s
     } });
   });
 }
 
-// ---- numbers: the counts tween once, on time, to their true values (never scrubbed); the bars scrub while the block is pinned (desktop) ----
+// ---- numbers: the counts tween once, on time, to their true values (never scrubbed); the bars grow once beside them (no pin) ----
 function numbers() {
   const pin = $('.n-pin');
   if (!pin) return;
   const bars = $$('.ntrack i', pin), counts = $$('[data-count]', pin);
-  const navH = parseFloat(getComputedStyle(root).getPropertyValue('--nav-h')) || 60;
   counts.forEach((el) => {
     const to = parseFloat(el.dataset.to); if (!Number.isFinite(to)) return;
     const dec = +el.dataset.dec || 0, o = { v: 0 };
@@ -74,18 +72,8 @@ function numbers() {
     } });
     undo.push(() => { el.textContent = to.toFixed(dec); });
   });
-  const build = (scrollTrigger) => gsap.timeline({ scrollTrigger, paused: !scrollTrigger })
-    .fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'none', stagger: 0.2 }, 0);
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 900px) and (hover: hover) and (pointer: fine)', () => {
-    if (pin.offsetHeight + navH + 40 > innerHeight) { playOnce(); return; } // does not fit under the nav: no pin
-    build({ trigger: pin, start: `top top+=${navH + 16}`, end: `+=${Math.round(innerHeight * 0.8)}`, pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true });
-  });
-  mm.add('(max-width: 899px), (hover: none), (pointer: coarse)', playOnce);
-  function playOnce() {
-    const tl = build(null).timeScale(1.4);
-    ScrollTrigger.create({ trigger: pin, start: 'top 80%', end: 'max', once: true, onEnter: () => tl.play() });
-  }
+  const tl = gsap.timeline({ paused: true }).fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: M.ease, stagger: 0.15 });
+  ScrollTrigger.create({ trigger: pin, start: 'top 80%', end: 'max', once: true, onEnter: () => tl.play() });
 }
 
 // ---- approach: one write travels agents -> Guard -> memory; a stale one stops at Guard and turns orange, then fig. 2's flagged row lights ----
@@ -143,20 +131,6 @@ function footWord() {
     scrollTrigger: { trigger: '.foot-word', start: 'top 100%', end: 'top 68%', scrub: 0.6 } });
 }
 
-// ---- ticker: speeds up and leans with scroll velocity, then settles ----
-function ticker() {
-  const view = $('.ticker-view'), track = $('.ticker-track');
-  if (!view || !track) return;
-  const anim = track.getAnimations()[0];
-  if (!anim) return;
-  const p = { k: 0 };
-  const apply = () => { anim.playbackRate = 1 + Math.abs(p.k) * 5; gsap.set(view, { skewX: -p.k * 4 }); };
-  const to = gsap.quickTo(p, 'k', { duration: 0.7, ease: 'power3.out', onUpdate: apply });
-  const settle = gsap.delayedCall(0.12, () => to(0));
-  ScrollTrigger.create({ trigger: '.ticker', start: 'top bottom', end: 'bottom top', onUpdate(self) { to(clamp(self.getVelocity() / 2400, -1, 1)); settle.restart(true); } });
-  undo.push(() => { anim.playbackRate = 1; gsap.set(view, { skewX: 0 }); });
-}
-
 // ---- nav: steps away on scroll down, returns on scroll up; never while a menu, the palette or chat is open or focus is inside it ----
 let navOff = null;
 function navHide() {
@@ -210,14 +184,14 @@ function watchHeight() {
 function start() {
   if (ctx) return;
   // the first screen is set up now (it must be hidden before .fx lands); the rest waits for an idle moment to keep load work small
-  const top = $$('main > *').slice(0, 2); // no layout reads here: the first two blocks are the first screen
+  const top = $$('main > *').slice(0, 1); // no layout reads here: the hero is the first screen
   const near = (el) => top.some((b) => b.contains(el));
   ctx = gsap.context(() => { lines(near); figures(near); });
-  const later = () => { if (ctx) ctx.add(() => { lines((el) => !near(el)); figures((el) => !near(el)); approach(); next(); numbers(); footWord(); ticker(); ScrollTrigger.refresh(); }); if (ctx) { navHide(); watchHeight(); } };
+  const later = () => { if (ctx) ctx.add(() => { lines((el) => !near(el)); figures((el) => !near(el)); approach(); next(); numbers(); footWord(); ScrollTrigger.refresh(); }); if (ctx) { navHide(); watchHeight(); } };
   // below-the-fold setup waits for the first scroll or touch (or a few seconds) so it never competes with the first paint
   let done = false, t = 0;
-  const go = () => { if (done) return; done = true; clearTimeout(t); ['scroll', 'wheel', 'touchstart', 'keydown'].forEach((e) => removeEventListener(e, go)); later(); };
-  ['scroll', 'wheel', 'touchstart', 'keydown'].forEach((e) => addEventListener(e, go, { passive: true, once: true }));
+  const go = () => { if (done) return; done = true; clearTimeout(t); ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((e) => removeEventListener(e, go)); later(); };
+  ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, go, { passive: true, once: true }));
   t = setTimeout(go, 4000);
 }
 function stop() {

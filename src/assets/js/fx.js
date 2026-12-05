@@ -27,7 +27,7 @@ function scramble(el) {
 // Headings arrive letter by letter out of a sideways blur (GSAP SplitText, played once by ScrollTrigger).
 // SplitText keeps the heading's accessible name (aria: "auto"). With motion reduced nothing is split, so every
 // word stays in place; turning motion down mid-visit reverts the split, turning it back on splits what is left.
-const HEADINGS = '.hero h1, .pagehead h1, .sec-head h2, .scrolly h2, .cta h2, .doc h1';
+const HEADINGS = '.hero h1, .pagehead h1, .sec-head h2, .cta h2, .doc h1';
 const splits = new Map();
 // arriving through a view transition, the page heading has just morphed in from the last page: it stays as it is
 const vtHead = root.classList.contains('vt') ? document.querySelector('.hero h1, .pagehead h1, .doc h1') : null;
@@ -143,9 +143,9 @@ function pointer() {
   document.addEventListener('pointerdown', () => ring.classList.add('is-down')); document.addEventListener('pointerup', () => ring.classList.remove('is-down'));
 
   // turning motion down mid-visit lets go of anything the pointer had moved
-  reduce.addEventListener('change', () => { if (reduce.matches) $$('.node, .plan, .member, .story, .codetabs, .hero h1 .c').forEach((el) => { el.style.transform = ''; }); });
+  reduce.addEventListener('change', () => { if (reduce.matches) $$('.node, .plan, .member, .hero h1 .c').forEach((el) => { el.style.transform = ''; }); });
   // cards tilt toward the pointer
-  $$('.node, .plan, .member, .story, .codetabs').forEach((card) => {
+  $$('.node, .plan, .member').forEach((card) => {
     card.addEventListener('pointermove', (e) => { if (reduce.matches) return; const r = card.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5; card.style.transform = `perspective(1000px) rotateX(${(-v * 1.8).toFixed(2)}deg) rotateY(${(u * 2.2).toFixed(2)}deg)`; });
     card.addEventListener('pointerleave', () => { card.style.transform = ''; });
   });
@@ -159,7 +159,7 @@ export function initFx() {
   reduce.addEventListener('change', () => { if (reduce.matches) { safely('heading reveals', revertHeadings); safely('parallax', unparallax); } else { safely('heading reveals', splitHeadings); safely('parallax', parallax); } });
 
   // reveal on scroll, staggered inside each group
-  const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.member', '.road > li', '.console', '.codetabs', '.story-panels', '.fit-col', '.cta > *', '.cta-mark', '.ticker-in', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside', '.scrolly-copy > header', '.chapters', '.scrolly-stage'];
+  const groups = ['.hero-copy > :not(.lede)', '.pagehead .wrap > *', '.sec-head', '.sec-body > p', '.sec-body > .actions', '.steps > li', '.points > li', '.log > li', '.qa', '.qa-ask', '.member', '.road > li', '.console', '.cta > *', '.cta-mark', '.foot-mission', '.foot-dwell', '.foot-grid > *', '.plan', '.doc > *', '.doc-aside'];
   $$(groups.join(',')).forEach((el) => {
     if (el.closest('[data-agent]') || el.matches(LINE_SEL) || el === vtHead) return; // line reveals and the morphed heading: award.js
     el.setAttribute('data-reveal', ''); el.style.setProperty('--i', Math.min([...el.parentElement.children].indexOf(el), 7));
@@ -177,7 +177,7 @@ export function initFx() {
   // two frames, so the hidden state is painted before anything is revealed
   requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-reveal]').forEach((el) => io.observe(el))));
   const lines = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { lines.unobserve(e.target); e.target.classList.add('is-seen'); } }), { rootMargin: '0px 0px -10% 0px' });
-  $$('.sec, .scrolly, .ticker').forEach((s) => lines.observe(s));
+  $$('.sec').forEach((s) => lines.observe(s));
 
   // scroll progress under the nav
   let ticking = false;

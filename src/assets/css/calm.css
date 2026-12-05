@@ -37,13 +37,8 @@
 h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .sub { margin-top: 26px; max-width: 28em; }
 .sec-head--wide .sub { max-width: 34em; }
-.ticker { padding-block: 34px; }
 .flow { margin-top: clamp(56px, 7vw, 104px); }
-.story, .member, .console, .codetabs, .plan, .code, .table-wrap { border-color: var(--line); }
-.story { padding: clamp(24px, 3.4vw, 44px); }
-.story-tabs { margin-top: 44px; } .story-tabs button { padding: 20px 0; }
-.chapters li { padding: 20px 0 22px; }
-.fit { gap: clamp(32px, 5vw, 72px); } .fit .points li { padding: 20px 0 22px 26px; }
+.member, .console, .plan, .code, .table-wrap { border-color: var(--line); }
 .road li { padding-bottom: 36px; } .road { margin: 44px 0 40px; }
 .team { gap: 18px; margin-top: 40px; } .member { padding: 26px; }
 .qa summary { padding: 26px 0; } .qa-ask { padding: 28px 0; }
@@ -61,7 +56,7 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .stat-tag { padding-top: 28px; }
 
 /* ---------- hero ---------- */
-/* Desktop: the copy and fig. 1 are one block, centred in the first screen. Phones: one left-aligned stack. */
+/* The copy alone, over full-bleed visual layers (optional video, ripple canvas, dot grid). Desktop: left, centred in the first screen. */
 .trace-key { display: none; }
 .hero { padding-block: clamp(48px, 7vw, 104px) clamp(72px, 10vw, 136px); }
 .fig { border-color: var(--line); }
@@ -72,26 +67,23 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
    The selector is this long to outrank the older start states in signal.css and award.css, which load later. */
 :root.js .hero .wrap .hero-copy > :not(h1) { opacity: 1; transform: none; filter: none; animation: none; }
 /* fig. 1 keeps one height across settings: the three outcome lines share one cell and only the checked one shows */
-.hero .fig.g .g-outs { display: grid; }
-.hero .fig.g .g-outs > .g-out[data-modes] { display: flex; grid-area: 1 / 1; }
+.fig.g .g-outs { display: grid; }
+.fig.g .g-outs > .g-out[data-modes] { display: flex; grid-area: 1 / 1; }
 .g:has([value="off"]:checked) .g-out:not(.g-out--off),
 .g:has([value="report"]:checked) .g-out:not(.g-out--report),
 .g:has([value="protect"]:checked) .g-out:not(.g-out--protect) { visibility: hidden; }
 @media (min-width: 981px) {
   .hero { display: flex; align-items: center; min-height: calc(100svh - var(--nav-h) - 1px); padding-block: clamp(40px, 5vw, 72px); }
-  .hero-grid { grid-template-columns: minmax(0, 1fr) min(540px, 50%); gap: clamp(40px, 4.5vw, 64px); align-items: center; }
-  .hero .hero-copy h1 { font-size: clamp(2.6rem, 4.3vw, 3.85rem); } /* "Your agents agree." holds one line beside the wider figure */
+  .hero-copy { max-width: 760px; }
   .lede { max-width: 27em; font-size: clamp(1.06rem, 1.45vw, 1.24rem); }
   .fig-control { padding: 16px 20px; } .trace { padding: 20px 20px 18px; } .trace-lane + .trace-lane { margin-top: 9px; } .trace-track { height: 18px; }
   .fig-stats > div { padding: 16px 20px 18px; } .fig figcaption { padding: 14px 20px 16px; }
 }
 @media (max-width: 980px) {
   .hero { padding-top: clamp(32px, 7vw, 64px); }
-  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 8vw, 64px); }
   .hero-copy { max-width: 640px; }
   .lede { max-width: 30em; }
   .hero-copy .wl { width: min(460px, 100%); }
-  .fig-wrap { width: 100%; max-width: 560px; } .fig { max-width: none; }
 }
 
 /* ---------- inner pages ---------- */
@@ -117,12 +109,9 @@ h2 { font-size: clamp(2rem, 3.9vw, 3.2rem); }
 .cursor-ring i { animation: orbit 16s linear infinite; opacity: .4; }
 .cursor.is-hot .cursor-ring i { animation-duration: 16s; }
 .road .is-now .road-dot { animation: none; box-shadow: 0 0 0 5px var(--tint-live); }
-.codetabs pre code::after { animation: none; }
-.ticker-track { animation-duration: 90s; }
 /* the wires in "what we are building" all flow again, a little slower than at first */
 .wire i { animation-duration: 1.5s; } .wire i:nth-child(2) { animation-duration: 1s; } .wire--a i:nth-child(3) { animation-duration: 2.2s; } .wire--b i:nth-child(2) { animation-duration: 2s; }
 .foot-brand .dot { animation: ping 2.4s var(--ease) infinite; }
-.story-tabs button[aria-selected="true"] .story-prog { animation: none; transform: scaleX(1); }
 .fx .hero-bg, .fx .hero::before { transform: none; }
 /* arrivals: headings still rise word by word; everything else is a short, plain fade */
 .fx [data-reveal] { transform: translateY(12px); filter: none; }

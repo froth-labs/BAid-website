@@ -80,7 +80,7 @@ function standaloneSvg(lg, { top, e1, e2, bg }) {
 // ---------- background art ----------
 // For each slot, src/assets/media/<id>.avif and .webp (made by tools/media.mjs from media-raw/) turn on a decorative
 // layer behind that section. Without the files nothing renders. <id>-2800.* are the wide variants for srcset.
-export const ART_IDS = ['hero-bg', 'problem', 'guard', 'bg-next', 'bg-numbers', 'bg-waitlist'];
+export const ART_IDS = ['problem', 'guard', 'bg-next', 'bg-waitlist'];
 async function artSlots(out) {
   const dir = path.join(ROOT, 'src/assets/media'), art = {};
   if (!fs.existsSync(dir)) return art; // no art yet: the site is complete without it, and sharp is not needed
@@ -103,6 +103,18 @@ async function artSlots(out) {
   return art;
 }
 
+// Optional hero video (tools/media.mjs makes it from media-raw/hero-video.mp4): renders only when all three files exist.
+const VIDEO = ['hero-video.webm', 'hero-video.mp4', 'hero-video-poster.avif'];
+async function heroVideo(out) {
+  const dir = path.join(ROOT, 'src/assets/media');
+  if (!VIDEO.every((f) => fs.existsSync(path.join(dir, f)))) return null;
+  const { default: sharp } = await import('sharp');
+  const { width: w, height: h } = await sharp(path.join(dir, VIDEO[2])).metadata();
+  fs.mkdirSync(path.join(out, 'assets/media'), { recursive: true });
+  for (const f of VIDEO) fs.copyFileSync(path.join(dir, f), path.join(out, 'assets/media', f));
+  return { w, h, poster: '/assets/media/' + VIDEO[2], sources: [{ src: '/assets/media/' + VIDEO[0], type: 'video/webm' }, { src: '/assets/media/' + VIDEO[1], type: 'video/mp4' }] };
+}
+
 // ---------- build ----------
 export async function build(opts = {}) {
   const config = JSON.parse(read('site.config.json'));
@@ -120,9 +132,7 @@ export async function build(opts = {}) {
     return { ...meta, body: body.trim().replace(/\s*\n\s*/g, ' ') };
   }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
-  const stories = demo.guardStories.items;
   const vars = {
-    stories: stories.map((st) => `- **${st.name}.** ${st.line} Example, record ${st.record}. Without Guard: ${st.off} With Guard: ${st.on}`).join('\n'),
     'check.record': demo.check.record, 'check.latest': String(demo.check.latest), 'check.okSaw': String(demo.check.rows.find((r) => r.verdict === 'passes').saw), 'check.staleSaw': String(demo.check.rows.find((r) => r.verdict === 'flagged').saw),
     ...Object.fromEntries(['agents', 'perAgent', 'tasks', 'total', 'lost', 'flagged', 'missed', 'protectLost', 'gaveUp', 'retries', 'scope'].map((k) => ['numbers.' + k, String(demo.numbers[k])])),
     name: config.name, siteUrl: site, mode, status: config.status[mode],
@@ -193,7 +203,7 @@ export async function build(opts = {}) {
   fs.mkdirSync(path.join(out, 'og'), { recursive: true });
   for (const p of pages) { const f = path.join(ROOT, `src/assets/og/${mode}-${p.slug}.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(out, 'og', `${p.slug}.png`)); else { console.warn(`[build] missing ${path.relative(ROOT, f)}: og:image for ${p.route} will 404. Run npm run og.`); if (mode === 'launch') process.exitCode = 1; } }
   const art = await artSlots(out);
-  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, art, stories, fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
+  const ctx = { config, mode, site, demo, lg, log, pages, vars, assets, art, heroVideo: await heroVideo(out), fields: WAITLIST_FIELDS, today: new Date().toISOString().slice(0, 10) };
 
   // <slug>.html, not <slug>/index.html: Cloudflare Pages serves it at /<slug> with no trailing-slash redirect
   for (const p of pages) {

@@ -35,6 +35,12 @@
   background: radial-gradient(46% 60% at 80% 42%, var(--tint-live), transparent 70%), radial-gradient(40% 55% at 6% 96%, var(--tint-wait), transparent 70%); }
 .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+/* full-bleed visual slots behind the copy: the optional video (bottom) and the ripple canvas (drawn by its own script; empty until then).
+   Both are absolutely placed, so they never shift layout. The video is hidden under Reduce motion (app.js also pauses it). */
+.hero-video, .hero-ripple { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-video { z-index: -2; object-fit: cover; opacity: .6; }
+.hero-ripple { z-index: -1; }
+.reduce-motion .hero-video { display: none; }
 .fig-wrap { min-width: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
 .caret { display: inline-block; width: .075em; height: .78em; margin-left: .07em; vertical-align: -.04em; background: var(--wait); border-radius: 1px; animation: blink 1.15s steps(1) infinite; }
@@ -50,16 +56,6 @@
 .fig[data-state="ahead"] [data-stat="pct"], .fig[data-state="ahead"] [data-stat="total"] { color: var(--accent); }
 .fig[data-state="behind"] [data-stat="pct"] { color: var(--wait); }
 
-/* ---------- ticker ---------- */
-.ticker { padding-block: 22px; }
-.ticker-in { display: flex; align-items: center; gap: 28px; }
-.ticker-lead { flex: none; font-size: 12px; letter-spacing: .04em; color: var(--muted); max-width: 16em; }
-.ticker-view { flex: 1; overflow: hidden; min-width: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.ticker-track { display: flex; width: max-content; animation: tick 38s linear infinite; }
-.ticker-view:hover .ticker-track { animation-play-state: paused; }
-.ticker-track span { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 520; letter-spacing: -.02em; white-space: nowrap; }
-.ticker-track span::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--echo-1); }
-@keyframes tick { to { transform: translateX(-50%); } }
 
 /* ---------- sections ---------- */
 .sub { margin-top: 20px; font-size: clamp(1.02rem, 1.3vw, 1.14rem); line-height: 1.55; color: var(--muted); max-width: 30em; text-wrap: pretty; }
@@ -78,7 +74,6 @@
 @keyframes loop3 { 0%, 64% { transform: scaleX(0); } 86%, 92% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 
 /* ---------- live trace console ---------- */
-.code-tag { padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 10.5px; letter-spacing: .01em; }
 
 /* ---------- architecture flow ---------- */
 .flow { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1.15fr) 96px minmax(0, 1fr); align-items: stretch; margin-top: clamp(36px, 5vw, 64px); }
@@ -95,9 +90,6 @@
 .wire--b i:nth-child(1), .wire--b i:nth-child(3) { background-image: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 14px); animation-direction: reverse; }
 .wire--b i:nth-child(2) { background-image: repeating-linear-gradient(90deg, var(--echo-1) 0 6px, transparent 6px 14px); animation-direction: normal; animation-duration: 1.3s; }
 @keyframes wire { to { background-position: 14px 0; } }
-.points--cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin-top: clamp(32px, 4vw, 56px); border-bottom: 0; }
-.points--cols li { padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 16px; }
-.points--cols li strong:first-child { font-size: 1.15rem; letter-spacing: -.015em; color: var(--fg); font-weight: 550; display: block; margin-bottom: 6px; }
 
 /* ---------- stats ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: clamp(32px, 5vw, 56px); }
@@ -111,35 +103,7 @@
 .stat-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--muted); vertical-align: 1px; }
 .stat-tag--fact::before { background: var(--muted); }
 
-/* ---------- stories ---------- */
-.story-tabs { display: grid; margin-top: 32px; border-top: 1px solid var(--line); }
-.story-tabs button { position: relative; display: flex; align-items: baseline; gap: 16px; padding: 16px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: 1.15rem; font-weight: 520; letter-spacing: -.02em; color: var(--muted); transition: color .2s, padding .3s var(--ease); }
-.story-tabs button .mono { font-size: 12px; font-weight: 400; letter-spacing: 0; }
-.story-tabs button:hover { color: var(--fg); }
-.story-tabs button[aria-selected="true"] { color: var(--fg); padding-left: 10px; }
-.story-prog { position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--fg); transform: scaleX(0); transform-origin: 0 50%; }
-.story-tabs.is-auto button[aria-selected="true"] .story-prog { animation: prog 6.5s linear forwards; }
-.story-tabs:not(.is-auto) button[aria-selected="true"] .story-prog { transform: scaleX(1); }
-@keyframes prog { to { transform: scaleX(1); } }
-.story { border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); padding: clamp(20px, 3vw, 32px); }
-.story[hidden] { display: none; }
-html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
-.story-name { font: 500 12px var(--mono); letter-spacing: .01em; color: var(--muted); }
-.story-line { margin-top: 14px; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.3; letter-spacing: -.025em; color: var(--fg); text-wrap: pretty; max-width: 24em; }
-.story-mem { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
 
-/* ---------- code tabs ---------- */
-.codetabs { margin: 0; }
-.codetabs .code-bar { height: 46px; padding-left: 8px; gap: 10px; }
-.ctabs { display: flex; gap: 2px; margin-right: auto; }
-.ctabs button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 500 12.5px var(--mono); }
-.ctabs button:hover { color: var(--fg); }
-.ctabs button[aria-selected="true"] { background: var(--surface-2); color: var(--fg); }
-.codetabs pre { min-height: 232px; font-size: 14px; line-height: 1.65; padding: 20px 18px; }
-.codetabs pre[hidden] { display: none; }
-.codetabs pre code::after { content: "\2588"; color: var(--accent); margin-left: 1px; animation: blink 1s steps(1) infinite; font-size: .8em; }
-.tk-k { color: var(--muted); } .tk-s { color: var(--fg); } .tk-n { color: var(--fg); font-weight: 600; } .tk-p { color: var(--muted); }
-.sec--code .sec-body > p { margin-top: 20px; font-size: 15px; }
 
 /* ---------- roadmap ---------- */
 .road { position: relative; margin: 34px 0 30px; display: grid; }
@@ -220,22 +184,18 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
   .wire i:nth-child(2), .wire--b i:nth-child(1), .wire--b i:nth-child(3) { background-image: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 14px) !important; }
   .wire--b i:nth-child(2) { background-image: repeating-linear-gradient(180deg, var(--echo-1) 0 6px, transparent 6px 14px) !important; }
   .node .num { margin-bottom: 18px; }
-  .points--cols { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cta-grid { grid-template-columns: minmax(0, 1fr); }
   .cta-mark { width: 200px; justify-self: start; order: -1; }
 }
 @keyframes wire-v { to { background-position: 0 14px; } }
 @media (max-width: 560px) {
-  .ticker-in { flex-direction: column; align-items: flex-start; gap: 12px; } .ticker-view { width: 100%; }
   .stat { min-height: 190px; padding: 16px; } .stats { gap: 10px; }
   .team { grid-template-columns: minmax(0, 1fr); }
   .qa-body { padding-right: 0; }
-  .codetabs .code-tag { display: none; } .ctabs button { padding: 0 9px; white-space: nowrap; font-size: 12px; } .codetabs pre { font-size: 12.5px; }
 }
 /* "Reduce motion" in the dock (html.reduce-motion, see motion.js). The OS setting is not used: motion plays by default. */
-.reduce-motion.fx [data-reveal] { opacity: 1; transform: none; }
-.reduce-motion .ticker-track { animation: none; } .reduce-motion .caret { opacity: 1; }
+.reduce-motion.fx [data-reveal] { opacity: 1; transform: none; } .reduce-motion .caret { opacity: 1; }
 .reduce-motion .sec--row .steps li::before { transform: scaleX(1); }
 .reduce-motion.fx .road li::before { transform: none; }
 
@@ -251,7 +211,7 @@ html:not(.js) .story[hidden] { display: block; margin-top: 14px; }
 @keyframes show-anyway { to { opacity: 1; } }
 .nav-in > * { animation: drop .8s var(--ease) both; } .nav-in > :nth-child(2) { animation-delay: .08s; } .nav-in > :nth-child(3) { animation-delay: .16s; }
 @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
-.stat, .node, .plan, .member, .story, .console, .codetabs { transition: transform .3s var(--ease), border-color .3s; }
+.stat, .node, .plan, .member, .console { transition: transform .3s var(--ease), border-color .3s; }
 .sec--cta { position: relative; }
 .sec--plans::before { display: none; }
 

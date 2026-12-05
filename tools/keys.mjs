@@ -34,11 +34,6 @@ const open1 = await p.evaluate(() => !document.querySelector('#res-menu').hidden
 console.log('resources menu: opens with Enter:', open1, '| closes with Escape:', await p.evaluate(() => document.querySelector('#res-menu').hidden), '| focus returns to button:', await p.evaluate(() => document.activeElement.className));
 await p.focus('[data-chat-toggle]'); await p.keyboard.press('Enter'); await new Promise((r) => setTimeout(r, 200));
 console.log('chat: opens:', await p.evaluate(() => !document.querySelector('#chat-panel').hidden), '| links:', await p.evaluate(() => document.querySelectorAll('#chat-panel a').length)); await p.keyboard.press('Escape');
-// story tabs and code tabs by arrow keys
-await p.focus('#st-support'); await p.keyboard.press('ArrowDown'); await new Promise((r) => setTimeout(r, 200));
-console.log('story tabs: ArrowDown selects:', await p.evaluate(() => document.querySelector('[data-story-tabs] [aria-selected="true"]').textContent.trim().slice(0, 20)), '| visible panels:', await p.evaluate(() => document.querySelectorAll('.story:not([hidden])').length));
-await p.focus('.ctabs [role="tab"]'); await p.keyboard.press('ArrowRight'); await new Promise((r) => setTimeout(r, 1400));
-console.log('code tabs: ArrowRight shows:', await p.evaluate(() => document.querySelector('.ctabs [aria-selected="true"]').textContent), '| code typed:', await p.evaluate(() => document.querySelector('.codetabs pre:not([hidden])').textContent.includes('remember')));
 // waitlist form: invalid then honeypot-safe valid
 await p.goto(process.argv[2] || 'http://localhost:8120/', { waitUntil: 'networkidle0' });
 await p.type('#wl-email-1', 'nope'); await p.keyboard.press('Enter'); await new Promise((r) => setTimeout(r, 300));

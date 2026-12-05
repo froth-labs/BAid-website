@@ -1,28 +1,24 @@
 /* ---------- signal: the 2026-11 redesign layer ----------
    Loaded last. Ink + one signal orange, flat technical panels with 1px rules instead of
-   frosted glass, figure frames labelled like a paper ("[ fig. 1 ]"), and heavy, choreographed
+   frosted glass, square unlabelled figure frames, and heavy, choreographed
    motion: text arrives out of a sideways blur, word by word.
    SEO and access: nothing here hides text from the DOM. Hidden start states only apply under
    html.fx (set by JS), so with JavaScript off, for crawlers that do not run it, and with
    "Reduce motion" on, every word is visible and still. */
 
 /* panels: flat surface, hairline rule, no blur, no sheen */
-.node, .story, .member, .plan, .scrolly-stage, .chat-panel, .menu-panel, .dock .seg {
+.node, .member, .plan, .chat-panel, .menu-panel, .dock .seg {
   background: var(--surface); border-color: var(--line-2);
   -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
 }
 .chat-panel, .menu-panel, .dock .seg { background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .node--baid, .plan--main { background: var(--surface); border-color: var(--accent); }
 /* one box scale: cards 12px radius, 1px --line-2 border, 24px padding; controls 8px; inner radius = outer minus padding, never below 4px; no frame inside a frame */
-.node, .story, .member, .plan, .nx, .nfig, .code, .table-wrap, .doc-aside { border-radius: 12px; border-color: var(--line-2); }
+.node, .member, .plan, .nx, .nfig, .code, .table-wrap, .doc-aside { border-radius: 12px; border-color: var(--line-2); }
 .node, .member, .plan { padding: 24px; } /* flat: the hairline carries the signal, no colour wash */
 
-/* figure frames: the label sits in the top rule, like a technical paper */
+/* figure frames: a 1px square frame, no label */
 [data-fig] { position: relative; border: 1px solid var(--line-2); border-radius: 12px; }
-[data-fig]::before {
-  content: "[ " attr(data-fig) " ]"; position: absolute; top: -.75em; left: 16px; padding: 0 8px;
-  font: 500 11.5px/1.5 var(--mono); letter-spacing: .02em; color: var(--muted); background: var(--bg);
-}
 
 /* the one signal colour: selection, focus, and the word that matters */
 ::selection { background: var(--accent); color: var(--bg); }
@@ -150,59 +146,9 @@
   .g-plot > .g-seg { padding: 0 4px; font-size: 10px; letter-spacing: -.02em; }
 }
 
-/* ---------- problem scene ---------- */
-/* The home page's scroll-driven explainer (#problem): agents A and B, one record. Markup: explainer()
-   in src/templates.mjs; drawing and timing: initScrolly() in src/assets/js/live.js. Only large things
-   move with transform/opacity, one at a time; small mono text may blur in. Orange marks one thing:
-   the write made from A's old copy. With motion reduced the scene is drawn once, in its final state. */
-.scrolly-stage { border-radius: 12px; background: var(--surface); border-color: var(--line); }
-.scene-hud { border-bottom-color: var(--line); }
-.scene-hud b { font-weight: 500; }
-.scene-state { min-width: 22em; }
-.scene-state .dot { background: var(--muted); animation: none; transition: background-color .3s; }
-.scene-state[data-s="hot"] { color: var(--accent); } .scene-state[data-s="hot"] .dot { background: var(--accent); }
-.scene-state[data-s="hot"] b { color: var(--accent); }
-.scene-rail b { background: linear-gradient(90deg, var(--fg) calc(var(--f, 0) * 100%), var(--line-2) 0); }
-.scene-rail i:nth-child(3) b { background: linear-gradient(90deg, var(--accent) calc(var(--f, 0) * 100%), var(--line-2) 0); }
-.scrolly.is-live .chapters li:nth-child(3).is-on .num, .scrolly.is-live .chapters li:nth-child(3).is-on strong:first-child { color: var(--accent); }
-.scrolly.is-live .chapters li.is-on .num { color: var(--fg); }
-.scrolly.is-live .chapters li.is-on { padding-left: 0; }
-
-.sc-lane { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 6; }
-.sc-label { font: 500 21px var(--mono); fill: var(--muted); }
-.sc-body { fill: var(--bg); stroke: var(--fg); stroke-width: 3; transition: stroke .3s; }
-.sc-ring { fill: none; stroke: var(--fg); stroke-width: 1; opacity: 0; transition: opacity .35s, stroke .3s; }
-.is-on > .sc-ring { opacity: .7; } .is-hot > .sc-ring { stroke: var(--accent); opacity: 1; } .is-hot > .sc-body { stroke: var(--accent); }
-.sc-echo { fill: none; stroke: var(--line-2); stroke-width: 1; } .sc-echo.e1 { opacity: .8; } .sc-echo.e2 { opacity: .45; }
-.sc-card { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1; }
-.sc-title { font: 500 22px var(--mono); fill: var(--fg); }
-.sc-rule { stroke: var(--line-2); stroke-width: 1; }
-.sc-val { font: 500 36px var(--mono); fill: var(--fg); transition: fill .4s; } .sc-val--s { font-size: 28px; }
-.sc-val.is-hot { fill: var(--accent); }
-.sc-tag { fill: var(--fg); } .sc-tagt { font: 600 17px var(--mono); fill: var(--bg); }
-.sc-hotline { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transition: opacity .3s; }
-.sc-copy rect { fill: var(--surface); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 5; }
-.sc-copy { opacity: 0; }
-.sc-dot { fill: var(--fg); opacity: 0; } .sc-dot--hot { fill: var(--accent); }
-.sc-hotlabel { fill: var(--accent); opacity: 0; }
-.sc-chip { opacity: 0; } .sc-chip rect { fill: var(--fg); } .sc-chip text { font: 600 19px var(--mono); fill: var(--bg); }
-.sc-lost { opacity: 0; } .sc-lost rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
-.sc-lost text { fill: var(--muted); }
-.sc-strike { stroke: var(--muted); stroke-width: 2; }
-.sc-lostlabel { opacity: 0; }
-.sc-log { opacity: 0; } .sc-log circle { fill: none; stroke: var(--fg); stroke-width: 1.5; }
-.sc-log path { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.sc-log text { font: 500 23px var(--mono); fill: var(--fg); }
-@media (max-width: 980px) {
-  .sc-label { font-size: 27px; } .sc-title { font-size: 26px; } .sc-val { font-size: 40px; } .sc-val--s { font-size: 32px; }
-  .sc-tagt { font-size: 21px; } .sc-chip text { font-size: 23px; } .sc-log text { font-size: 28px; }
-  .scene-state { min-width: 100%; }
-}
-
-/* ---------- approach, next, numbers, stories ---------- */
-/* Four consecutive home sections in the problem scene's language: flat surfaces, 1px rules, mono labels,
-   [ fig. N ] frames. Orange marks only the stale or refused write, or the one number that matters.
-   Markup: diagram(), the "next" branch of section(), stats(), stories() in src/templates.mjs; data in
+/* ---------- how Guard works (with the numbers), next ---------- */
+/* Flat surfaces, 1px rules, mono labels, square frames with no labels. Orange marks only the stale or refused
+   write, or the one number that matters. Markup: diagram() and the "next" branch of section() in src/templates.mjs; data in
    content/data/demo.json. Motion is CSS only, keyed off html.fx and .reduce-motion, and every start
    state lives under .fx, so with JS off or motion reduced the finished state shows. */
 
@@ -218,7 +164,7 @@
 .chk-r.is-ok b::before { content: "\2713\00a0"; color: var(--muted); }
 .chk-cap { margin-top: 24px; max-width: 52em; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
 
-/* next: a team reads through one working set (fig. 3, in design) */
+/* next: a team reads through one working set (in design) */
 .sec--next .sec-head .sub { max-width: 30em; }
 .nx { margin: 0; padding: 26px 18px 14px; background: var(--surface); }
 .nx-svg { display: block; width: 100%; height: auto; }
@@ -238,8 +184,6 @@
 .nx-chip rect { fill: var(--fg); } .nx-chip text { font: 600 13px var(--mono); fill: var(--bg); }
 .nx-ans { fill: var(--fg); }
 .nx-cap { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
-.nx-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 36px; }
-.nx-points li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 /* one loop, one motion at a time: two reads ask the same thing, they collapse into one, it goes to memory and the answer comes back */
 .fx:not(.reduce-motion) .nx-chip { animation: nx-c1 12s linear infinite; }
 .fx:not(.reduce-motion) .nx-chip--2 { animation-name: nx-c2; }
@@ -253,7 +197,12 @@
 @keyframes nx-ans { 0%, 64% { opacity: 0; transform: none; } 66% { opacity: 1; } 80% { opacity: 1; transform: translate(-125px, 0); } 82%, 100% { opacity: 0; transform: translate(-125px, 0); } }
 
 /* numbers: our own demo, with the cost */
-.sec--stats .sec-head .sub { max-width: 40em; color: var(--fg); }
+.n-scope { margin-top: clamp(32px, 4vw, 48px); font-size: 12.5px; line-height: 1.6; color: var(--fg); max-width: 52em; }
+/* the check table and our demo's bars side by side (stacked below 981px), then the four values */
+.proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 3vw, 40px); align-items: start; margin-top: 40px; }
+.proof .chk, .proof .nfig { margin: 0; max-width: none; }
+.sec--diagram .stats { margin-top: 20px; }
+@media (max-width: 980px) { .proof { grid-template-columns: minmax(0, 1fr); } }
 .nfig { margin: clamp(44px, 5vw, 64px) 0 0; padding: 30px 22px 18px; background: var(--surface); }
 .n-axis { display: flex; justify-content: space-between; margin: 0 0 8px; padding-left: 124px; font-size: 11px; color: var(--muted); }
 .nrows { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -271,64 +220,16 @@
 .k-lost { background: var(--accent); }
 .k-flag { background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
 .k-gave { background: repeating-linear-gradient(-55deg, var(--muted) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--muted); }
-.sec--stats .stat-n, .sec--stats .stat:nth-child(n) .stat-n { color: var(--fg); }
-.sec--stats .stat:first-child .stat-n { color: var(--accent); }
-.sec--stats .stat:nth-child(4) .stat-l { color: var(--fg); }
+.stats .stat-n, .stats .stat:nth-child(n) .stat-n { color: var(--fg); }
+.stats .stat:first-child .stat-n { color: var(--accent); }
+.stats .stat:nth-child(4) .stat-l { color: var(--fg); }
 
-/* stories: one write, twice (fig. 5) */
-.story-mem { margin-top: 14px; }
-.sm-pair { display: grid; gap: 22px; margin-top: 38px; padding: 28px 18px 16px; }
-.sm-h { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
-.sm--on .sm-h { color: var(--fg); }
-.sm-grid { display: grid; grid-template-columns: 56px minmax(0, 1fr); }
-.sm-names, .sm-plot { position: relative; height: 76px; }
-.sm-names span { position: absolute; left: 0; display: flex; align-items: center; height: 22px; font-size: 11px; color: var(--muted); }
-.sm-names span:nth-child(1) { top: 0; } .sm-names span:nth-child(2) { top: 22px; } .sm-names span:nth-child(3) { top: 50px; height: 22px; }
-.sm-plot { margin-right: 6px; }
-.sm-i, .sm-seg, .sm-flag { position: absolute; display: block; }
-.sm-span { height: 2px; background: var(--muted); }
-.sm-span--a { top: 10px; } .sm-span--b { top: 32px; }
-.sm-span.is-stale { height: 8px; margin-top: -3px; background: repeating-linear-gradient(-55deg, var(--accent) 0 1.5px, transparent 1.5px 4.5px); }
-.sm-dot { width: 10px; height: 10px; margin-left: -5px; box-sizing: border-box; border: 1.5px solid var(--fg); border-radius: 50%; background: var(--surface); }
-.sm-dot.sm-a, .sm-w.sm-a { top: 6px; } .sm-dot.sm-b, .sm-w.sm-b { top: 28px; }
-.sm-w { --ink: var(--fg); width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: var(--ink); }
-.sm-w::after { content: ""; position: absolute; left: 4.5px; top: 10px; width: 1px; height: var(--d, 12px); background: var(--ink); }
-.sm-w.sm-a { --d: 34px; } .sm-w.sm-b { --d: 12px; }
-.sm-w.is-stale, .sm-w.is-refused { --ink: var(--accent); }
-.sm-w.is-refused { --d: 20px; display: grid; place-items: center; font: 700 11px/1 var(--mono); color: var(--surface); }
-.sm-w.is-refused::before { content: "\00d7"; }
-.sm-w.is-refused::after { background: repeating-linear-gradient(var(--accent) 0 3px, transparent 3px 6px); }
-.sm-flag { top: 2px; margin-right: 12px; padding: 0 5px; background: var(--surface); font-size: 10.5px; line-height: 16px; color: var(--accent); white-space: nowrap; }
-.sm-seg { top: 50px; height: 22px; box-sizing: border-box; display: flex; align-items: center; padding: 0 6px; overflow: hidden; white-space: nowrap; border-left: 1px solid var(--surface); font: 500 10.5px/1 var(--mono); color: var(--muted); background: var(--surface-2); }
-.sm-seg.is-b { color: var(--fg); background: color-mix(in srgb, var(--fg) 13%, var(--surface)); }
-.sm--off .sm-seg.is-b b { text-decoration: line-through; text-decoration-thickness: 1px; }
-.sm-seg.is-stale { color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
-.st-out { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; margin: 16px 0 0; max-width: 46em; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
-.st-out span { padding-top: 2px; font-size: 11.5px; color: var(--muted); }
-.st-out--on { color: var(--fg); } .st-out--on span { color: var(--fg); }
-.sm-pair + .st-out { margin-top: 22px; }
-.fx:not(.reduce-motion) .story.is-on .sm-i, .fx:not(.reduce-motion) .story.is-on .sm-seg, .fx:not(.reduce-motion) .story.is-on .sm-flag { animation: sm-in .7s var(--ease-out) var(--t, 0ms) both; }
-@keyframes sm-in { from { opacity: 0; filter: blur(5px); } }
-
-/* ticker */
-.ticker { border: 0; }
-.ticker-lead { color: var(--muted); }
-.ticker-track span { font: 500 clamp(.95rem, 1.3vw, 1.1rem)/1 var(--mono); letter-spacing: -.01em; }
-.ticker-track span::after { width: 5px; height: 5px; border-radius: 0; background: var(--line-2); }
-
-@media (max-width: 980px) {
-  .nx-points { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 560px) {
   .nfig { padding: 26px 14px 14px; }
   .n-axis { padding-left: 0; }
   .nrow { grid-template-columns: minmax(0, 1fr); }
   .nrow-note { grid-column: 1; }
   .nx { padding: 24px 10px 12px; }
-  .sm-pair { padding: 26px 12px 14px; }
-  .sm-grid { grid-template-columns: 44px minmax(0, 1fr); }
-  .sm-seg { padding: 0 4px; font-size: 10px; letter-spacing: -.02em; }
-  .st-out { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .chk-r { font-size: 11.5px; gap: 6px; }
 }
 
@@ -337,12 +238,6 @@
 .hero::before, .pagehead::before, .sec--cta::before { background: none; }
 
 /* ---------- contrast (WCAG 2.2 AA, 1.4.3) ---------- */
-/* Scroll chapters that are not playing stay readable (muted text, 4.5:1+); the playing one is
-   marked by full ink and its number, not by fading the others out. Phones keep their one-at-a-time stack. */
-@media (min-width: 981px) {
-  .scrolly.is-live .chapters li { opacity: 1; }
-  .scrolly.is-live .chapters li:not(.is-on), .scrolly.is-live .chapters li:not(.is-on) strong:first-child { color: var(--muted); }
-}
 .foot-dwell span { opacity: 1; }
 
 /* ---------- type: Clash Display for headlines (owner's choice, 2026-11-28) ---------- */
@@ -377,14 +272,11 @@ html.lenis, html.lenis body { height: auto; }
    whatever the section's height. Light theme inverts them onto paper; hue-rotate brings the one orange mark back. */
 .art img { position: absolute; left: 0; top: -4%; width: 100%; height: 108%; object-fit: cover; object-position: 75% 50%; opacity: .6; will-change: transform; }
 .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--bg) 38%, transparent), color-mix(in srgb, var(--bg) 62%, transparent)); }
-/* the scroll explainer is several screens tall: keep its plate to the first screen instead of scaling it up */
-.scrolly > .art { bottom: auto; height: min(100%, 100vh); }
 [data-theme="light"] .art img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; opacity: .5; }
 /* phones: the crop would only show the calm left of a plate behind centred text, so skip it (and keep it off the LCP) */
 @media (max-width: 700px) { .art { display: none; } }
 
 /* ---------- little structures: quiet technical details, decoration only (aria-hidden in the markup) ---------- */
-@media (max-width: 560px) { .fig-ref { display: none; } }
 /* footer registration mark */
 .foot-frame { position: relative; }
 .reg { position: absolute; top: 14px; right: clamp(18px, 3vw, 40px); color: var(--muted); opacity: .8; pointer-events: none; }
@@ -401,13 +293,11 @@ html:not(.reduce-motion) .hero-copy > .lede { animation: lede-rise .9s var(--eas
 
 /* ---------- unslop polish (2026-11-29) ---------- */
 .node-mark { margin: 4px 0 16px -6px; }                                  /* air between the Guard mark and its title */
-.chk { border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 24px 8px; } /* fig. 2 framed like the other figures */
+.chk { border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 24px 8px; } /* the check table, framed like the figures */
 .team-cta a { line-height: 1.2; padding-block: 10px; }                    /* "Message us" pill was clipped at the bottom */
 body:has(.plans) .pagehead { padding-block: clamp(40px, 5vw, 72px) clamp(24px, 4vw, 48px); }    /* pricing: no dead band above the plans */
 
 /* ---------- WCAG 2.2 AA re-audit (2026-11-29) ---------- */
 /* 2.5.8: every small text control is at least 24px tall */
 .fig-text > summary, .g-foot summary, .foot-gh, .nav-login { display: inline-flex; align-items: center; min-height: 24px; }
-/* 2.2.2: the ticker pauses while it is hovered or holds focus (the footer switch stops it everywhere) */
-.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
 .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

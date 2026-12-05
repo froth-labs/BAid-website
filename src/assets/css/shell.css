@@ -1,4 +1,4 @@
-/* Shell: fuller nav, mobile sheet, chat launcher, framed footer, inner pages, the scroll explainer. */
+/* Shell: fuller nav, mobile sheet, chat launcher, framed footer, inner pages. */
 
 /* ---------- nav ---------- */
 .nav { transition: box-shadow .3s; }
@@ -52,47 +52,6 @@
 html[data-view="agent"] .chat { display: none; }
 html:not(.js) .chat { display: none; }
 
-/* ---------- scroll explainer ---------- */
-.scrolly { position: relative; border-top: 1px solid var(--line); }
-.scrolly-sticky { padding-block: clamp(56px, 8vw, 110px); }
-.scrolly.is-live { height: 400vh; }
-.scrolly.is-live .scrolly-sticky { position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h)); height: calc(100svh - var(--nav-h)); display: grid; align-items: center; padding-block: 20px; overflow: hidden; }
-.scrolly-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
-.chapters { margin-top: 26px; border-top: 1px solid var(--line); }
-.chapters li { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 15px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 15.5px; line-height: 1.45; transition: opacity .45s var(--ease), padding .45s var(--ease); }
-.chapters .num { font-size: 12px; padding-top: 5px; }
-.chapters li strong:first-child { display: block; color: var(--fg); font-size: 1.2rem; font-weight: 550; letter-spacing: -.02em; margin-bottom: 3px; }
-.scrolly.is-live .chapters li { opacity: .34; }
-.scrolly.is-live .chapters li.is-on { opacity: 1; padding-left: 8px; }
-.scrolly.is-live .chapters li.is-on .num { color: var(--accent); }
-.scrolly-stage { position: relative; border: 1px solid var(--line-2); border-radius: 12px; background: radial-gradient(70% 60% at 50% 30%, var(--tint-live), transparent 70%), var(--surface); padding: 16px 16px 14px; min-width: 0; }
-.scrolly-stage svg { display: block; width: 100%; height: auto; max-height: calc(100svh - var(--nav-h) - 190px); }
-.scene-hud { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 2px 4px 8px; border-bottom: 1px solid var(--line); }
-.scene-hud b { font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; } .scene-hud .c-wait b { color: var(--wait); }
-.scene-state { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 16em; }
-.scene-state .dot { background: var(--accent); } .scene-state[data-s="wait"] .dot { background: var(--wait); animation: blink .7s steps(1) infinite; } .scene-state[data-s="wait"] b { color: var(--wait); }
-.scene-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 4px 0; border-top: 1px solid var(--line); }
-.scene-rail i { display: grid; gap: 6px; font-style: normal; cursor: pointer; }
-.scene-rail b { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--fg) calc(var(--f, 0) * 100%), var(--line-2) 0); }
-.scene-rail span { font-size: 11px; color: var(--muted); }
-.scene-note { margin-top: 8px; text-align: right; font-size: 11px; color: var(--muted); }
-.scrolly.is-still .scene-note, .scrolly.is-still .scene-rail { display: none; }
-html:not(.js) .scrolly-stage { display: none; }
-html:not(.js) .scrolly-grid { grid-template-columns: minmax(0, 720px); }
-@media (max-height: 820px) and (min-width: 981px) { .scrolly.is-live .sub { display: none; } .scrolly.is-live .chapters li { font-size: 14.5px; padding-block: 11px 12px; } }
-@media (max-width: 980px) {
-  .scrolly-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .scrolly.is-live .scrolly-copy header .sub { display: none; }
-  .scrolly.is-live h2 { font-size: 1.55rem; }
-  .scrolly.is-live .chapters { margin-top: 14px; border-top: 0; display: grid; }
-  .scrolly.is-live .chapters li { grid-area: 1 / 1; border-bottom: 0; padding: 0; opacity: 0; min-height: 6.6em; }
-  .scrolly.is-live .chapters li.is-on { padding-left: 0; }
-  .scrolly-stage { order: -1; padding: 10px; }
-  .scrolly-stage svg { max-height: 38svh; }
-
-  .scene-note { display: none; } .scene-state { min-width: 100%; }
-}
-
 /* ---------- inner pages ---------- */
 .pagehead { position: relative; padding-block: clamp(56px, 9vw, 128px) clamp(40px, 6vw, 72px); overflow: hidden; }
 .pagehead::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 80% at 88% 20%, var(--tint-live), transparent 70%), radial-gradient(34% 70% at 0% 100%, var(--tint-wait), transparent 70%); }
@@ -141,10 +100,6 @@ html:not(.js) .foot-dwell, html:not(.js) .foot-base button { display: none; }
 .foot-base button:focus-visible { border-radius: 999px; }
 @media (max-width: 560px) { .chat { right: 14px; bottom: 14px; } }
 .foot-gh { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; } .foot-gh:hover { color: var(--fg); }
-
-/* rhythm: pricing's plans start on the first screen; Numbers' heading spans the width; Stories mirrors the usual head-left split */
-.sec--stats .sec-head--wide { max-width: none; } .sec--stats .sec-head h2 { max-width: 18em; }
-@media (min-width: 981px) { .sec--stories .sec-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .sec--stories .sec-head { order: 2; } }
 
 /* Agent view is the page as Markdown only: no footer wordmark or site chrome below it (the Markdown already carries every link) */
 html[data-view="agent"] .foot { display: none; }

@@ -90,7 +90,6 @@ html:not(.js) .seg, html:not(.js) .tool { display: none; }
 
 /* ---------- hero ---------- */
 .hero { padding-block: clamp(36px, 6vw, 72px) clamp(64px, 9vw, 112px); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: clamp(40px, 5vw, 72px); align-items: center; }
 .status { display: inline-flex; align-items: center; gap: 9px; font-size: 12.5px; letter-spacing: .02em; color: var(--muted); margin-bottom: 28px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--echo-1); flex: none; }
 .hero h1 { font-size: clamp(2.6rem, 4.75vw, 4.3rem); line-height: .98; letter-spacing: -.045em; font-weight: 560; color: var(--muted); text-wrap: balance; }
@@ -177,14 +176,6 @@ h2 { font-size: clamp(1.9rem, 3.5vw, 2.85rem); line-height: 1.05; letter-spacing
 .sec--row .steps .num { display: block; padding: 0 0 44px; }
 .sec--row .steps li strong:first-child { font-size: clamp(1.6rem, 2.6vw, 2.2rem); letter-spacing: -.035em; margin-bottom: 10px; }
 .sec--row .steps li p { max-width: 22em; }
-
-.fit { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); }
-.fit h3 { font-size: 12px; font-weight: 500; letter-spacing: .01em; color: var(--fg); padding-bottom: 16px; }
-.fit .points { margin-top: 0; }
-.fit .points li { padding: 16px 0 18px 26px; position: relative; font-size: 16px; line-height: 1.5; }
-.fit .points li::before { position: absolute; left: 0; top: 15px; font-family: var(--mono); color: var(--fg); }
-.fit-col--yes li::before { content: "+"; } .fit-col--no li::before { content: "\2212"; }
-.fit .points li strong:first-child { font-size: 1.05rem; letter-spacing: -.01em; margin-bottom: 4px; }
 
 .log { margin-top: 36px; border-bottom: 1px solid var(--line); }
 .log li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 16px; padding: 22px 0 24px; border-top: 1px solid var(--line); align-items: baseline; }
@@ -279,7 +270,6 @@ html[data-view="agent"] .agent { display: block; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 980px) {
-  .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .fig { max-width: 620px; }
   .sec-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .sec-head { position: static; }
@@ -294,7 +284,6 @@ html[data-view="agent"] .agent { display: block; }
 }
 @media (max-width: 560px) {
   body { font-size: 16px; }
-  .fit { grid-template-columns: 1fr; gap: 40px; }
   .log li { grid-template-columns: 1fr; gap: 6px; }
   .wl { grid-template-columns: 1fr; }
   .wl-msg { padding-left: 4px; }

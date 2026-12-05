@@ -1,5 +1,5 @@
 // Screenshots of every section: both themes, desktop and phone, plus the Agent view.
-//   node tools/shots.mjs <baseUrl> <label> [outDir] [--only=hero,scrolly,stories] [--theme=dark] [--vp=desktop] [--reduce=1] [--nowebgl=1]
+//   node tools/shots.mjs <baseUrl> <label> [outDir] [--only=hero,figure,problem,approach,next,faq,waitlist,footer,pages] [--theme=dark] [--vp=desktop] [--reduce=1] [--nowebgl=1]
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -32,20 +32,15 @@ for (const vp of vps) for (const theme of themes) {
   // ---- home ----
   await page.goto(base + '/', { waitUntil: 'networkidle0' });
   await page.evaluate(() => document.fonts.ready);
-  if (want('hero')) {
-    await demo(0); await wait(2600); await page.screenshot({ path: name('home-00-hero-behind') });
-    await demo(1); await wait(2600); await page.screenshot({ path: name('home-00-hero-ahead') });
-    const fig = await page.$('.fig'); await fig.evaluate((el) => el.scrollIntoView({ block: 'center' })); await wait(900); await fig.screenshot({ path: name('home-00-figure') });
+  await wait(4200); // below-the-fold motion is set up on first input or after 4 s (award.js); a programmatic jump before that would race it
+  if (want('hero')) await page.screenshot({ path: name('home-00-hero') });
+  if (want('figure')) { // fig. 1 (in the problem section): the finished off and protect states
+    const fig = await page.$('.fig'); await fig.evaluate((el) => el.scrollIntoView({ block: 'center' })); await wait(900);
+    await demo(0); await wait(600); await fig.screenshot({ path: name('home-01-figure-off') });
+    await demo(1); await wait(600); await fig.screenshot({ path: name('home-01-figure-protect') });
     await demo(0); await page.evaluate(() => window.scrollTo(0, 0));
   }
-  if (want('scrolly')) {
-    const s = await page.$('[data-scrolly]');
-    if (s) for (const [i, k] of [0.1, 0.38, 0.63, 0.97].entries()) {
-      await page.evaluate((el, f) => { const r = el.getBoundingClientRect(), st = el.querySelector('.scrolly-sticky'); window.scrollTo(0, window.scrollY + r.top - 60 + f * (r.height - st.offsetHeight)); }, s, k);
-      await wait(1100); await page.screenshot({ path: name(`home-01-explainer-${i + 1}`) });
-    }
-  }
-  const secs = await page.$$('main > section:not(.hero):not(.scrolly)');
+  const secs = await page.$$('main > section:not(.hero)');
   for (let i = 0; i < secs.length; i++) {
     const id = (await secs[i].evaluate((el) => el.id || el.className.split(' ')[0])) || `s${i}`;
     if (!want(id)) continue;

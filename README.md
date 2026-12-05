@@ -38,14 +38,13 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 | Waitlist fields | `src/waitlist-schema.mjs` |
 | Design tokens and layout | `src/assets/css/site.css` |
 | Motion, colour, newer sections | `src/assets/css/fx.css` |
-| Nav, footer, chat launcher, inner pages, explainer | `src/assets/css/shell.css` |
+| Nav, footer, chat launcher, inner pages | `src/assets/css/shell.css` |
 | Spacing, hero layout, pointer colours, motion limits (loaded last) | `src/assets/css/calm.css` |
 | Inline head scripts (hashed into the CSP) | `src/inline.mjs` |
-| The hero figure | `src/assets/js/demo.js` |
-| Scroll explainer, live trace, stories, code tabs | `src/assets/js/live.js` |
+| Fig. 1, the off / report / protect switch (in The problem) | `src/assets/js/demo.js` |
 | Reveals, GSAP SplitText headings, art parallax, pointer light, dot grid, count-ups | `src/assets/js/fx.js` |
 | Smooth scroll (Lenis, synced to GSAP ScrollTrigger) | `src/assets/js/scroll.js` |
-| Award-site patterns: line reveals, figure frames, scrubbed numbers, footer wordmark, ticker velocity, nav hide, button magnet and roll | `src/assets/js/award.js`, `src/assets/css/award.css` |
+| Award-site patterns: line reveals, figure frames, numbers played once, footer wordmark, nav hide, button magnet and roll | `src/assets/js/award.js`, `src/assets/css/award.css` |
 | Background art: plate drawing, philosophy, raw images, converted files, converter | `tools/art.mjs`, `design/art-philosophy.md`, `media-raw/` (git-ignored), `src/assets/media/`, `tools/media.mjs` |
 | three.js mark (renderer, and the waitlist loader) | `src/mark3d.js`, `src/assets/js/mark.js` |
 | Logo geometry (traced from `brand/*.png`) | `src/logo-geometry.mjs` |
@@ -58,7 +57,9 @@ BAID_MODE=launch PORT=8121 BAID_OUT=.preview/launch node server.mjs
 
 A page is Markdown with three additions:
 
-- `::: type id=... label="..."` and `:::` wrap a block and pick its layout: `hero`, `demo`, `ticker`, `explainer`, `trace`, `diagram`, `stats`, `stories`, `code`, `fit`, `roadmap`, `team`, `log`, `faq`, `waitlist`, `install`, `section`, `pagehead`, `plans`, `doc`.
+- `::: type id=... label="..."` and `:::` wrap a block and pick its layout: `hero`, `demo`, `diagram`, `section`, `install`, `roadmap`, `team`, `log`, `faq`, `waitlist`, `pagehead`, `plans`, `doc`.
+- The home page has six sections, in order: Hero (headline, one line, the waitlist form), The problem (`demo`: headline, a sentence or two, fig. 1), How Guard works (`diagram`: the three cards, the check table, our demo's bars and four values with the scope line), Next (smart reads), Questions (five), Waitlist (with the 3D mark). Keep each to a headline, at most two short sentences and its figure. The roadmap and the team live on `/company`; the interface example lives on `/docs`.
+- Figures have no `[ fig. N ]` labels or "Figure N" headings. `[data-fig]` is a plain square frame; each figure's text equivalent is ordinary content (fig. 1's under "Read this figure as text", the others as captions).
 - `<!-- teaser -->` ... `<!-- /teaser -->` and `<!-- launch -->` ... `<!-- /launch -->` keep text to one mode.
 - `{{name}}` inserts a value from the config or the demo data. An unknown name fails the build.
 
@@ -78,7 +79,7 @@ node tools/probe-load.mjs    # timeline of the hero arriving, to check nothing s
 node tools/film.mjs          # film strip: load, pointer effects, scroll dock
 node tools/verify-logo.mjs   # overlap between the traced logo and the PNG
 node tools/art.mjs [id ...]  # draw the background plates into media-raw/ (seeded, no model)
-node tools/media.mjs         # media-raw/<id>.png|jpg|webp -> src/assets/media/<id>.avif + .webp (1600w, plus -2800 for srcset)
+node tools/media.mjs         # media-raw/<id>.png|jpg|webp -> src/assets/media/<id>.avif + .webp (1600w, plus -2800 for srcset); media-raw/hero-video.mp4 -> hero-video.mp4 + .webm + poster
 ```
 
 ## Motion
@@ -88,26 +89,26 @@ All motion is decoration on top of complete content. With JavaScript off, with m
 Animation plays for everyone by default, including visitors whose operating system asks for reduced motion (Windows "Animation effects" off, macOS "Reduce motion"): the site does not read `prefers-reduced-motion`. Instead the last row of the footer has a "Reduce motion" button (also in the command menu). It sets `html.reduce-motion`, is remembered in `localStorage` as `baid-motion`, and is read by `src/assets/js/motion.js`, which every animated module imports instead of `matchMedia`. Each animated piece pauses when it is off screen.
 
 - One signal colour: orange marks the write made from an out-of-date copy (stale, flagged or refused). No green.
-- The hero figure plays both states by itself until someone drags it.
-- The explainer under the hero is driven by scroll position.
-- One thing moves per screen. At rest the hero's only motion is the figure; it shows one state per run and switches in the pause between runs. Nothing else loops unless the visitor causes it (`node tools/probe-motion.mjs` counts what is running on each screen).
-- Headings arrive letter by letter out of a sideways blur: GSAP SplitText (`aria: "auto"` keeps the accessible name), played once by ScrollTrigger. With motion reduced nothing is split. Paragraphs and blocks keep a plain rise and fade (CSS). The hero lede and form are visible at first paint (they are the LCP); only the h1 arrives through SplitText and fig. 1 waits for the motion layer (it shows anyway if that layer fails to load).
+- Fig. 1 (in The problem) plays each Guard setting by itself until someone touches the switch.
+- The hero has two full-bleed visual slots behind the copy, both `aria-hidden` and absolutely placed (no layout shift): `<canvas class="hero-ripple" data-ripple>` for the ripple particle layer (drawn by its own script; empty until then), and an optional muted, looping, inline `<video class="hero-video">` with a poster, rendered only when `src/assets/media/hero-video.mp4`, `.webm` and `hero-video-poster.avif` all exist (`node tools/media.mjs hero-video` makes them from `media-raw/hero-video.mp4`: H.264 + VP9, 1920 wide, no audio, each at most 4 MB, AVIF poster from the first frame). Under Reduce motion the video is hidden (CSS) and paused (`app.js`).
+- One thing moves per screen. Fig. 1 shows one state per run and switches in the pause between runs. Nothing else loops unless the visitor causes it (`node tools/probe-motion.mjs` counts what is running on each screen).
+- Headings arrive letter by letter out of a sideways blur: GSAP SplitText (`aria: "auto"` keeps the accessible name), played once by ScrollTrigger. With motion reduced nothing is split. Paragraphs and blocks keep a plain rise and fade (CSS). The hero lede and form are visible at first paint (they are the LCP); only the h1 arrives through SplitText.
 - Page transitions are native cross-document View Transitions (`@view-transition` in `award.css`, no router): the nav, the brand mark and the page heading morph between pages, the rest fades and rises. A head script adds `html.vt` on arrival so the heading is not split again. Browsers without support navigate as usual; under `html.reduce-motion` the transition animations are off.
-- Paragraphs (`.lede`, section intros) reveal line by line behind a mask (SplitText lines, re-split safely on resize, once, no blur). `[data-fig]` frames draw their 1px border and then wipe their content in, once. On desktop the numbers block pins briefly and its bars are scrubbed by scroll; the counts tween once, on time, to their true values and are never scrubbed; on phones it all plays once. The footer wordmark's letters rise with scroll. The ticker speeds up and leans (at most 4deg) with scroll velocity and settles. The nav hides on scroll down and returns on scroll up, never while a menu, the command palette or chat is open or focus is inside it. Primary buttons pull toward a fine pointer (at most 6px) and `.btn` labels roll on hover; body links draw their underline from the left.
+- Paragraphs (`.lede`, section intros) reveal line by line behind a mask (SplitText lines, re-split safely on resize, once, no blur). `[data-fig]` frames draw their 1px border and then wipe their content in, once. The numbers' bars grow once and the counts tween once, on time, to their true values (no pin, never scrubbed). The footer wordmark's letters rise with scroll. The nav hides on scroll down and returns on scroll up, never while a menu, the command palette or chat is open or focus is inside it. Primary buttons pull toward a fine pointer (at most 6px) and `.btn` labels roll on hover; body links draw their underline from the left.
 - GSAP (core, ScrollTrigger, SplitText) and Lenis are npm dependencies bundled by esbuild into the motion chunk: no CDN. Lenis smooth scroll runs only on desktop pointer devices, never under `navigator.webdriver` (so the screenshot tools are deterministic), and stops and starts live with the Reduce motion button. Mouse clicks on in-page links glide below the nav; keyboard use, focus and the command menu scroll natively.
 - On a mouse, a soft light and a ring follow the cursor (orange on both themes, darker on paper), the ring stretches a little as it travels, headline letters lift as it passes, and cards tilt slightly.
 - Tokens (`award.css :root`, twins in `award.js`): `--ease-out` cubic-bezier(.16,1,.3,1) / `expo.out` for arrivals, `power2.inOut` for drawn lines, `none` for scrub; durations .18s feedback, .45s UI state, .9s section moment, hero <= 1.4s; chars <= .5s in total, lines .06s. Readability rule: a section reads within 900 ms of crossing `top 80%` and nothing is blank for more than 400 ms. Honesty rule: a number at rest shows its true value.
-- Approach: one write travels agents, Guard, memory; the stale packet stops at Guard and turns orange, then fig. 2's "agent A flagged" row lights. Once; under reduce only the end state.
+- Approach: one write travels agents, Guard, memory; the stale packet stops at Guard and turns orange, then the check table's "agent A flagged" row lights. Once; under reduce only the end state.
 - The 3D mark runs only at the end of the home page: `mark.js` loads it when the waitlist is within 600 px and fades the SVG mark out after the first frame. Echo layers slide ahead as the section scrolls in, the top layer flashes orange once, a fine pointer tilts it up to 6 degrees. It renders on demand, is disposed on `pagehide`, and is skipped under reduce, in the Agent view, without WebGL and under automation (`?gl` forces it).
 - The Human / Agent switch is a dock at the bottom centre. It appears after about 280 px of scroll, on keyboard focus, and always in Agent view, and steps aside (opacity only) over the waitlist form and the footer.
 
 ## Background art
 
-Six decorative plates, one per section, drawn in code by `tools/art.mjs` (philosophy: `design/art-philosophy.md`; ink ground, bone and ash marks, nothing countable, exactly one orange element, the stale write): `hero-bg` (hero), `problem` (the scroll explainer), `guard` (What we are building), `bg-next` (Next), `bg-numbers` (In numbers), `bg-waitlist` (Waitlist). Run `node tools/art.mjs` (writes git-ignored `media-raw/<id>.png`), then `node tools/media.mjs`, and commit `src/assets/media/`. The converter writes `<id>.avif` and `<id>.webp` at 1600w (target: AVIF at most 250 KB) plus `<id>-2800.*` for wide screens, and prints the sizes. The build renders a `<picture>` behind a section only when both `<id>.avif` and `<id>.webp` exist, so the site looks finished without any: `aria-hidden`, empty alt, width and height from the file (the layer fills the section, so CLS stays 0), lazy except the hero (`fetchpriority="high"`), faded out at every edge by a mask and dimmed for AA text contrast and inverted to read on paper in the light theme (`.art` in `signal.css`); hidden below 700 px. GSAP parallax moves the image at most about 8% of the section height; off with Reduce motion.
+Four decorative plates, one per section, drawn in code by `tools/art.mjs` (philosophy: `design/art-philosophy.md`; ink ground, bone and ash marks, nothing countable, exactly one orange element, the stale write): `problem` (The problem), `guard` (How Guard works), `bg-next` (Next), `bg-waitlist` (Waitlist). `tools/art.mjs` can still draw `hero-bg` and `bg-numbers`, but the build no longer uses them (the hero's visual is the ripple canvas and optional video). Run `node tools/art.mjs` (writes git-ignored `media-raw/<id>.png`), then `node tools/media.mjs`, and commit `src/assets/media/`. The converter writes `<id>.avif` and `<id>.webp` at 1600w (target: AVIF at most 250 KB) plus `<id>-2800.*` for wide screens, and prints the sizes. The build renders a `<picture>` behind a section only when both `<id>.avif` and `<id>.webp` exist, so the site looks finished without any: `aria-hidden`, empty alt, width and height from the file (the layer fills the section, so CLS stays 0), lazy, faded out at every edge by a mask and dimmed for AA text contrast and inverted to read on paper in the light theme (`.art` in `signal.css`); hidden below 700 px. GSAP parallax moves the image at most about 8% of the section height; off with Reduce motion.
 
 ## Little structures
 
-Quiet technical details in `signal.css`, all `aria-hidden`, none animated: a reference label in each `[data-fig]` frame's top rule (`record customer:acme · v44`, from `content/data/demo.json`) and a registration mark in the footer. The section index rail and the crosshair corners were removed.
+Quiet technical details in `signal.css`, all `aria-hidden`, none animated: a registration mark in the footer. Figure frames carry no labels (owner, 2026-12-04); the section index rail and the crosshair corners were removed.
 
 ## Deploy on Cloudflare Pages
 

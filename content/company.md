@@ -29,6 +29,16 @@ When several agents share one memory, one will write over a change it never saw.
 4. **Write for agents too.** Every page here is also plain Markdown, because agents read this site on behalf of people.
 :::
 
+::: roadmap id=roadmap label="Roadmap"
+## Built in the open, in this order.
+
+1. **Done: report and protect mode.** Guard flags writes made from an outdated view, and can refuse them. Merged in the open repo.
+2. **Now: your store.** A Python client and a LangGraph store wrapper are built. Postgres is next.
+3. **Then: smart reads.** Route each agent's memory by what its team already has, the way llm-d routes inference. In design.
+
+[View on GitHub]({{launch.repo}})
+:::
+
 ::: team id=team label="Team"
 ## Who is building this.
 

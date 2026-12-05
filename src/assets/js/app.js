@@ -134,24 +134,13 @@ motionBtns.forEach((b) => b.addEventListener('click', toggleMotion)); syncMotion
 
 // ---- motion and the live pieces (decoration: the page is complete without them) ----
 import('./fx.js').then(({ initFx }) => introOpen.then(initFx)).catch((e) => console.warn('motion layer unavailable', e));
-// The live pieces are below the hero: start them when the browser is idle, or sooner when one is about to scroll into view.
-const liveSel = '[data-scrolly],[data-story-tabs],[data-codetabs],[data-dwell-box]';
-let liveStarted = false;
-const startLive = () => {
-  if (liveStarted) return; liveStarted = true;
-  import('./live.js').then((L) => {
-    const run = (sel, fn) => { const el = $(sel); if (el) try { fn(el); } catch (e) { console.warn(sel, e); } };
-    run('[data-scrolly]', (el) => L.initScrolly(el, site.demo));
-    run('[data-story-tabs]', (el) => L.initStories(el, $('[data-stories]')));
-    run('[data-codetabs]', (el) => L.initCodeTabs(el, copy));
-    run('[data-dwell-box]', (el) => L.initDwell(el, site.demo));
-  }).catch((e) => console.warn('live pieces unavailable', e));
-};
-if ($(liveSel)) {
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); startLive(); } }, { rootMargin: '800px 0px' }) : null;
-  if (io) document.querySelectorAll(liveSel).forEach((el) => io.observe(el));
-  if ('requestIdleCallback' in window) requestIdleCallback(startLive, { timeout: 2500 }); else setTimeout(startLive, 1200);
-}
+// ---- "while you were reading": the footer counter ----
+const dwell = $('[data-dwell]');
+if (dwell) { const t0 = performance.now(); setInterval(() => { if (!document.hidden) dwell.textContent = Math.floor((performance.now() - t0) / 1000); }, 1000); }
+
+// ---- the hero video (only rendered when its files exist): hidden by CSS and paused under Reduce motion ----
+const heroVideo = $('.hero-video');
+if (heroVideo) { const sync = () => (reduce.matches ? heroVideo.pause() : heroVideo.play().catch(() => {})); reduce.addEventListener('change', sync); sync(); }
 
 // ---- the figure ----
 if ($('[data-demo]')) import('./demo.js').then((m) => m.init($('[data-demo]'), site.demo));

@@ -1,5 +1,5 @@
 {
-  "_readme": "Every number and example on the home page comes from this file. 'numbers' is MEASURED, but only in our own synthetic demo (see its _readme). 'guard', 'check' and 'guardStories' are EXAMPLES that show the shape of the idea; they are not measurements. Edit here and rebuild.",
+  "_readme": "Every number and example on the home page comes from this file. 'numbers' is MEASURED, but only in our own synthetic demo (see its _readme). 'guard' and 'check' are EXAMPLES that show the shape of the idea; they are not measurements. Edit here and rebuild.",
   "guard": {
     "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
     "label": "Example timeline, not a measurement.",
@@ -91,68 +91,6 @@
         "flagged": 0,
         "gaveUp": 57,
         "note": "23 lost, 57 gave up after 10 retries"
-      }
-    ]
-  },
-  "guardStories": {
-    "_readme": "ILLUSTRATIVE SCENARIOS. Made-up examples, not customers. Positions are percent of the timeline, not times.",
-    "items": [
-      {
-        "id": "support",
-        "name": "Support agents",
-        "line": "Two agents handle one ticket. One closes it; the other reopens it from an old view.",
-        "record": "ticket:acme-118",
-        "ev": {
-          "aRead": 6,
-          "bRead": 20,
-          "bWrite": 46,
-          "aWrite": 76
-        },
-        "seg": {
-          "start": "open",
-          "b": "closed · B",
-          "aStale": "open · A"
-        },
-        "off": "B closed the ticket. A wrote from its old copy, so the ticket is open again. Nothing reported it.",
-        "on": "Guard flags A's write: ticket:acme-118 changed after A read it. In protect mode it is refused, A reads again, and the ticket stays closed."
-      },
-      {
-        "id": "coding",
-        "name": "Coding agents",
-        "line": "Five agents on one repo plan. One marks a task done; another writes the plan back with it open.",
-        "record": "plan:auth-refactor",
-        "ev": {
-          "aRead": 8,
-          "bRead": 24,
-          "bWrite": 50,
-          "aWrite": 80
-        },
-        "seg": {
-          "start": "task open",
-          "b": "done · B",
-          "aStale": "open · A"
-        },
-        "off": "B marked the task done. A saved its plan from an old copy, so the task is open again and may be done twice.",
-        "on": "Guard flags A's write: plan:auth-refactor changed after A read it. In protect mode it is refused, A reads again, and the task stays done."
-      },
-      {
-        "id": "research",
-        "name": "Research agents",
-        "line": "One agent corrects a fact; another saves its summary built on the old fact.",
-        "record": "claim:launch-date",
-        "ev": {
-          "aRead": 5,
-          "bRead": 22,
-          "bWrite": 44,
-          "aWrite": 74
-        },
-        "seg": {
-          "start": "unchecked",
-          "b": "fixed · B",
-          "aStale": "old · A"
-        },
-        "off": "B corrected the fact. A saved a summary from the old one, and the correction is gone. Nothing reported it.",
-        "on": "Guard flags A's write: claim:launch-date changed after A read it. In protect mode it is refused, A reads again, and the correction stays."
       }
     ]
   }

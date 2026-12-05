@@ -76,24 +76,6 @@ function nextFigure() {
     + '<circle class="nx-ans nx-ans--1" cx="185" cy="50" r="5"/><circle class="nx-ans nx-ans--2" cx="185" cy="150" r="5"/></svg>';
 }
 
-// fig. 5: one write, twice. Agent A, agent B, the record; A's late write is orange. ev positions are percent of the width.
-function storyTimeline(st, on) {
-  const e = st.ev, at = (v) => 'left:' + v + '%';
-  const dly = (ms) => '--t:' + (ms + (on ? 1700 : 0)) + 'ms';
-  const seg = (l, r, cls, text, ms) => '<i class="sm-seg ' + cls + '" style="left:' + l + '%;width:' + (r - l) + '%;' + dly(ms) + '"><b>' + esc(text) + '</b></i>';
-  const lastB = on ? 100 : e.aWrite;
-  return '<div class="sm sm--' + (on ? 'on' : 'off') + '" aria-hidden="true"><p class="sm-h mono">' + (on ? 'with Guard' : 'without Guard') + '</p><div class="sm-grid">'
-    + '<div class="sm-names mono"><span>A</span><span>B</span><span>record</span></div><div class="sm-plot">'
-    + '<i class="sm-i sm-span sm-span--a' + (on ? '' : ' is-stale') + '" style="left:' + e.aRead + '%;width:' + (e.aWrite - e.aRead) + '%;' + dly(150) + '"></i>'
-    + '<i class="sm-i sm-span sm-span--b" style="left:' + e.bRead + '%;width:' + (e.bWrite - e.bRead) + '%;' + dly(400) + '"></i>'
-    + '<i class="sm-i sm-dot sm-a" style="' + at(e.aRead) + ';' + dly(0) + '"></i><i class="sm-i sm-dot sm-b" style="' + at(e.bRead) + ';' + dly(250) + '"></i>'
-    + '<i class="sm-i sm-w sm-b" style="' + at(e.bWrite) + ';' + dly(700) + '"></i>'
-    + '<i class="sm-i sm-w sm-a ' + (on ? 'is-refused' : 'is-stale') + '" style="' + at(e.aWrite) + ';' + dly(1200) + '"></i>'
-    + (on ? '<span class="sm-flag mono" style="right:' + (100 - e.aWrite) + '%;' + dly(1500) + '">flagged, refused</span>' : '')
-    + seg(0, e.bWrite, 'is-start', st.seg.start, 0) + seg(e.bWrite, lastB, 'is-b', st.seg.b, 800) + (on ? '' : seg(e.aWrite, 100, 'is-stale', st.seg.aStale, 1300))
-    + '</div></div></div>';
-}
-
 function renderBlocks(page, ctx) {
   const m = makeMarked(ctx.site);
   const inline = (tokens) => m.Parser.parseInline(tokens, m.defaults);
@@ -115,39 +97,41 @@ function renderBlocks(page, ctx) {
   };
   const body = (tokens) => tokens.map((t) => (t.type === 'list' ? list(t) : isActions(t) ? buttons(t) : html([t]))).join('');
   const head = (b, tokens) => { const h = tokens.find((t) => t.type === 'heading' && t.depth === 2); return { h, rest: tokens.filter((t) => t !== h) }; };
-  const section = (b, cls, inner, h) => `<section class="sec ${cls}"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}${h ? `<h2>${inline(h.tokens)}</h2>` : ''}</header><div class="sec-body">${inner}</div></div></section>`;
+  const section = (b, cls, inner, h, sub = []) => `<section class="sec ${cls}"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}${h ? `<h2>${inline(h.tokens)}</h2>` : ''}${sub.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header><div class="sec-body">${inner}</div></div></section>`;
 
   const R = {
-    hero(b, next) {
+    hero(b) {
       const t = lex(b.body), h1 = t.find((x) => x.type === 'heading');
       const status = t.find((x) => x.type === 'paragraph' && x.text.startsWith('Status:'));
       const acts = t.find(isActions), paras = t.filter((x) => x.type === 'paragraph' && x !== status && x !== acts);
       const wl = acts && acts.tokens.some((l) => l.href === '#waitlist');
-      return `<section class="hero"><canvas class="hero-bg" data-grid aria-hidden="true"></canvas><div class="wrap hero-grid">
+      // full-bleed visual layers behind the copy: the optional hero video (only when its files exist, see build.mjs) and the ripple canvas
+      const v = ctx.heroVideo;
+      const video = v ? `<video class="hero-video" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true" poster="${v.poster}" width="${v.w}" height="${v.h}">${v.sources.map((s) => `<source src="${s.src}" type="${s.type}">`).join('')}</video>` : '';
+      return `<section class="hero">${video}<canvas class="hero-ripple" data-ripple aria-hidden="true"></canvas><canvas class="hero-bg" data-grid aria-hidden="true"></canvas><div class="wrap">
         <div class="hero-copy">
           ${status ? `<p class="status mono"><span class="dot" aria-hidden="true"></span>${inline(status.tokens).replace(/^Status:\s*/, '')}</p>` : ''}
           <h1>${inline(h1.tokens).replace('</em>', '<span class="caret" aria-hidden="true"></span></em>')}</h1>
           ${paras.map((p) => `<p class="lede">${inline(p.tokens)}</p>`).join('')}
           ${wl ? form(false) : acts ? buttons(acts) : ''}
         </div>
-        ${next ? figure(next) : ''}
       </div></section>`;
+    },
+    // The problem: headline, a sentence or two, and fig. 1 (two agents, one record). The list and paragraphs after
+    // the intro are the figure's text equivalent ("Read this figure as text").
+    demo(b) {
+      const { h, rest } = head(b, lex(b.body)), at = rest.findIndex((t) => t.type === 'list');
+      return section(b, 'sec--problem', figure(rest.slice(at)), h, rest.slice(0, at));
     },
     section(b) {
       const { h, rest } = head(b, lex(b.body));
       if (b.attrs.id === 'next') {
-        const paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list');
+        const paras = rest.filter((t) => t.type === 'paragraph');
         return `<section class="sec sec--next" id="next"><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2><p class="sub">${inline(paras[0].tokens)}</p></header><div class="sec-body">
-          <figure class="nx" data-fig="fig. 3 — in design, not built" data-next><span class="fig-ref mono" aria-hidden="true">team working set</span>${nextFigure()}<figcaption class="nx-cap mono">${paras.slice(1).map((p) => inline(p.tokens)).join(' ')}</figcaption></figure>
-          <ul class="points nx-points">${points.items.map((it) => `<li>${html(it.tokens)}</li>`).join('')}</ul></div></div></section>`;
+          <figure class="nx" data-fig data-next>${nextFigure()}<figcaption class="nx-cap mono">${paras.slice(1).map((p) => inline(p.tokens)).join(' ')}</figcaption></figure></div></div></section>`;
       }
       return section(b, b.attrs.layout === 'row' ? 'sec--row' : '', body(rest), h); },
     install(b) { const { h, rest } = head(b, lex(b.body)); return section(b, 'sec--install', body(rest), h); },
-    fit(b) {
-      const { h, rest } = head(b, lex(b.body));
-      const cols = splitBy(rest, 3).filter((c) => c.head);
-      return section(b, 'sec--fit', `<div class="fit">${cols.map((c, i) => `<div class="fit-col fit-col--${i ? 'no' : 'yes'}"><h3 class="mono">${inline(c.head.tokens)}</h3>${body(c.body)}</div>`).join('')}</div>`, h);
-    },
     log(b) {
       const { h, rest } = head(b, lex(b.body.replace(/<!--log-->[\s\S]*?<!--\/log-->/, '')));
       const rows = ctx.log.map((e) => `<li><time class="mono" datetime="${e.date}">${e.date}</time><div><h3>${esc(e.title)}</h3><p>${m.parseInline(e.body)}</p></div><a class="log-link mono" href="${esc(e.link)}" rel="noopener">On X<span aria-hidden="true"> ↗</span><span class="sr">: ${esc(e.title)}</span></a></li>`).join('');
@@ -162,20 +146,6 @@ function renderBlocks(page, ctx) {
       const { h, rest } = head(b, lex(b.body));
       return `<section class="sec sec--cta" id="${b.attrs.id}"><div class="wrap cta-grid"><div class="cta">${label(b)}<h2>${inline(h.tokens)}</h2>${html(rest.slice(0, 1))}${form(true)}<div class="cta-note">${html(rest.slice(1))}</div></div><div class="cta-mark" data-follow data-mark="${esc(ctx.assets.mark)}" aria-hidden="true">${markSvg(ctx.lg, { cls: 'mark--follow', follow: true, viewBox: '216 150 592 724' })}</div></div></section>`;
     },
-    explainer(b) {
-      const { h, rest } = head(b, lex(b.body)), list = rest.find((t) => t.type === 'list' && t.ordered);
-      const intro = rest.slice(0, rest.indexOf(list)).filter((t) => t.type === 'paragraph'), after = rest.slice(rest.indexOf(list) + 1).filter((t) => t.type === 'paragraph');
-      return `<section class="scrolly"${b.attrs.id ? ` id="${b.attrs.id}"` : ''} data-scrolly><div class="scrolly-sticky"><div class="wrap scrolly-grid">
-        <div class="scrolly-copy"><header>${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>
-          <ol class="chapters">${list.items.map((it, i) => `<li data-chapter${i ? '' : ' class="is-on"'}><span class="num mono">${String(i + 1).padStart(2, '0')}</span><div>${html(it.tokens)}</div></li>`).join('')}</ol>${after.map((p) => `<p class="sr">${inline(p.tokens)}</p>`).join('')}</div>
-        <div class="scrolly-stage" aria-hidden="true">
-          <div class="scene-hud mono"><span class="scene-state" data-s="live"><i class="dot"></i><b data-hud-state>agent A: reading customer:acme</b></span><span>record <b data-hud-rec>v1</b></span></div>
-          <svg data-scene viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"></svg>
-          <div class="scene-rail">${list.items.map((it, i) => `<i data-tick><b></b><span class="mono">${String(i + 1).padStart(2, '0')}</span></i>`).join('')}</div>
-          <p class="scene-note mono">scroll to play</p>
-        </div>
-      </div></div></section>`;
-    },
     pagehead(b) {
       const t = lex(b.body), h1 = t.find((x) => x.type === 'heading'), acts = t.find(isActions), paras = t.filter((x) => x.type === 'paragraph' && x !== acts);
       return `<section class="pagehead"><div class="wrap">${b.attrs.label ? `<p class="label mono"><span>${esc(b.attrs.label)}</span></p>` : ''}<h1>${inline(h1.tokens)}</h1>${paras.map((p) => `<p class="lede">${inline(p.tokens)}</p>`).join('')}${acts ? buttons(acts) : ''}</div></section>`;
@@ -187,56 +157,27 @@ function renderBlocks(page, ctx) {
         return `<article class="plan spot${i ? '' : ' plan--main'}"><h2 class="plan-name mono">${inline(c.head.tokens)}</h2><p class="plan-price">${esc(st.text.replace(/\.$/, ''))}</p><p class="plan-text">${inline(restText).trim()}</p>${list ? `<ul class="plan-list">${list.items.map((it) => `<li>${html(it.tokens).replace(/^<p>|<\/p>\s*$/g, '')}</li>`).join('')}</ul>` : ''}${acts ? buttons(acts) : ''}</article>`; };
       return `<section class="sec sec--plans"><div class="wrap"><div class="plans">${groups.map(plan).join('')}</div></div></section>`;
     },
-    ticker(b) {
-      const text = lex(b.body)[0].text, i = text.indexOf(':');
-      const lead = text.slice(0, i), items = text.slice(i + 1).replace(/\.\s*$/, '').split(',').map((x) => x.trim()).filter(Boolean);
-      const group = items.map((x) => `<span>${esc(x)}</span>`).join('');
-      return `<section class="ticker" aria-label="${esc(lead)}"><div class="wrap ticker-in"><p class="ticker-lead mono">${esc(lead)}</p><p class="sr">${esc(items.join(', '))}</p><div class="ticker-view" aria-hidden="true"><div class="ticker-track">${group}${group}${group}${group}</div></div></div></section>`;
-    },
+    // How Guard works: the three cards, the check table (fig. 2) and our demo's numbers (bars + the four true values).
+    // Paragraphs in order: intro, the check's text equivalent, the numbers' scope line. The bullet list is the four numbers.
     diagram(b) {
       const { h, rest } = head(b, lex(b.body));
-      const nodes = rest.find((t) => t.type === 'list' && t.ordered), paras = rest.filter((t) => t.type === 'paragraph'), points = rest.find((t) => t.type === 'list' && !t.ordered);
-      const ck = ctx.demo.check, chk = `<div class="chk" aria-hidden="true"><p class="chk-t mono"><span>fig. 2 — the check, example</span><span>record ${esc(ck.record)} · v${ck.latest}</span></p><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
+      const nodes = rest.find((t) => t.type === 'list' && t.ordered), [intro, cap, scope] = rest.filter((t) => t.type === 'paragraph'), list = rest.find((t) => t.type === 'list' && !t.ordered);
+      const ck = ctx.demo.check, chk = `<div class="chk" aria-hidden="true"><p class="chk-t mono"><span>the check, example</span><span>record ${esc(ck.record)} · v${ck.latest}</span></p><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
       const node = (it, i) => `<article class="node spot${i === 1 ? ' node--baid' : ''}"><span class="num mono">${String(i + 1).padStart(2, '0')}</span>${i === 1 ? `<span class="node-mark" data-follow>${markSvg(ctx.lg, { cls: 'mark--follow', follow: true })}</span>` : ''}<div class="node-text">${html(it.tokens)}</div></article>`;
       const wire = (dir) => `<div class="wire wire--${dir}" aria-hidden="true"><i></i><i></i><i></i></div>`;
-      return `<section class="sec sec--diagram"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap">
-        <header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${paras.slice(0, 1).map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header>
-        <div class="flow" data-flow>${nodes.items.map((it, i) => (i ? wire(i === 1 ? 'a' : 'b') : '') + node(it, i)).join('')}</div>
-        ${chk}
-        ${paras.slice(1).map((p) => `<p class="chk-cap mono">${inline(p.tokens)}</p>`).join('')}
-        ${points ? `<ul class="points points--cols">${points.items.map((it) => `<li>${html(it.tokens)}</li>`).join('')}</ul>` : ''}
-      </div></section>`;
-    },
-    stats(b) {
-      const { h, rest } = head(b, lex(b.body)), list = rest.find((t) => t.type === 'list'), intro = rest.filter((t) => t.type === 'paragraph'), N = ctx.demo.numbers;
+      const N = ctx.demo.numbers;
       const tile = (it) => { const inl = it.tokens[0].tokens, st = inl.find((x) => x.type === 'strong'), after = inl.slice(inl.indexOf(st) + 1);
         const m = st.text.match(/^([\d.]+)\s*(.*)$/), dec = (m[1].split('.')[1] || '').length;
         return `<li class="stat spot"><p class="stat-n mono"><span data-count data-to="${m[1]}" data-dec="${dec}">${m[1]}</span>${m[2] ? `<small>${esc(m[2])}</small>` : ''}</p><p class="stat-l">${inline(after.filter((x) => x.type !== 'em'))}</p></li>`; };
       const pc = (v) => (v / N.total * 100).toFixed(2) + '%';
       const rows = N.rows.map((r, i) => `<li class="nrow nrow--${r.id}" style="--r:${i}"><p class="nrow-name mono">${esc(r.name)}</p><div class="ntrack"><i class="n-lost" style="--w:${pc(r.lost)}"></i>${r.gaveUp ? `<i class="n-gave" style="--w:${pc(r.gaveUp)}"></i>` : ''}</div><p class="nrow-note mono">${esc(r.note)}</p></li>`).join('');
-      const fig = `<figure class="nfig" data-fig="fig. 4 — our own demo" aria-hidden="true"><span class="fig-ref mono">${N.agents} agents × ${N.perAgent} updates</span><p class="n-axis mono"><span>0</span><span>updates, of ${N.total}</span></p><ol class="nrows">${rows}</ol><ul class="n-key mono"><li><i class="k-lost"></i>lost</li><li><i class="k-flag"></i>lost, and flagged</li><li><i class="k-gave"></i>gave up after ${N.retries} retries (the cost)</li></ul></figure>`;
-      return `<section class="sec sec--stats"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap"><header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header><div class="n-pin">${fig}<ul class="stats">${list.items.map(tile).join('')}</ul></div></div></section>`;
-    },
-    stories(b) {
-      const { h, rest } = head(b, lex(b.body)), intro = rest.filter((t) => t.type === 'paragraph');
-      const tabs = ctx.stories.map((st, i) => `<button type="button" role="tab" id="st-${st.id}" aria-controls="sp-${st.id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${esc(st.name)}<i class="story-prog" aria-hidden="true"></i></button>`).join('');
-      const panels = ctx.stories.map((st, i) => `<div class="story spot${i ? '' : ' is-on'}" role="tabpanel" id="sp-${st.id}" aria-labelledby="st-${st.id}"${i ? ' hidden' : ''}>
-          <h3 class="story-name">${esc(st.name)}</h3><p class="story-line">${esc(st.line)}</p><p class="story-mem mono">example record: ${esc(st.record)}</p>
-          <div class="sm-pair">${storyTimeline(st, false)}${storyTimeline(st, true)}</div>
-          <p class="st-out st-out--off"><span class="mono">without Guard</span>${esc(st.off)}</p>
-          <p class="st-out st-out--on"><span class="mono">with Guard</span>${esc(st.on)}</p>
-        </div>`).join('');
-      return `<section class="sec sec--stories"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}<div class="story-tabs" role="tablist" aria-label="Scenarios" data-story-tabs>${tabs}</div></header><div class="sec-body story-panels" data-stories>${panels}</div></div></section>`;
-    },
-    code(b) {
-      const { h, rest } = head(b, lex(b.body)), groups = splitBy(rest, 3), intro = groups[0].body, tabs = groups.filter((c) => c.head);
-      const outro = tabs.flatMap((c) => c.body.filter((t) => t.type !== 'code'));
-      const id = (c) => slugify(c.head.text);
-      return `<section class="sec sec--code"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap sec-grid"><header class="sec-head">${label(b)}<h2>${inline(h.tokens)}</h2>${intro.map((p) => `<p class="sub">${inline(p.tokens)}</p>`).join('')}</header><div class="sec-body">
-        <div class="code codetabs spot" data-codetabs><div class="code-bar"><div class="ctabs mono" role="tablist" aria-label="Examples">${tabs.map((c, i) => `<button type="button" role="tab" id="ct-${id(c)}" aria-controls="cp-${id(c)}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${inline(c.head.tokens)}</button>`).join('')}</div><span class="code-tag mono">preview</span><button type="button" class="copy" data-copy-tab>Copy</button></div>
-          ${tabs.map((c, i) => `<pre role="tabpanel" id="cp-${id(c)}" aria-labelledby="ct-${id(c)}" tabindex="0"${i ? ' hidden' : ''}><code>${esc(c.body.find((t) => t.type === 'code').text)}</code></pre>`).join('')}</div>
-        ${body(outro)}
-      </div></div></section>`;
+      const fig = `<figure class="nfig" data-fig aria-hidden="true"><p class="n-axis mono"><span>0</span><span>updates, of ${N.total}</span></p><ol class="nrows">${rows}</ol><ul class="n-key mono"><li><i class="k-lost"></i>lost</li><li><i class="k-flag"></i>lost, and flagged</li><li><i class="k-gave"></i>gave up after ${N.retries} retries (the cost)</li></ul></figure>`;
+      return `<section class="sec sec--diagram"${b.attrs.id ? ` id="${b.attrs.id}"` : ''}><div class="wrap">
+        <header class="sec-head sec-head--wide">${label(b)}<h2>${inline(h.tokens)}</h2><p class="sub">${inline(intro.tokens)}</p></header>
+        <div class="flow" data-flow>${nodes.items.map((it, i) => (i ? wire(i === 1 ? 'a' : 'b') : '') + node(it, i)).join('')}</div>
+        <div class="n-pin" id="numbers"><div class="proof"><div>${chk}<p class="chk-cap mono">${inline(cap.tokens)}</p></div>${fig}</div>
+        <p class="n-scope mono">${inline(scope.tokens)}</p><ul class="stats">${list.items.map(tile).join('')}</ul></div>
+      </div></section>`;
     },
     roadmap(b) {
       const { h, rest } = head(b, lex(b.body)), steps = rest.find((t) => t.type === 'list' && t.ordered), others = rest.filter((t) => t !== steps);
@@ -265,10 +206,9 @@ function renderBlocks(page, ctx) {
   // Figure 1: two agents, one record, with BAiD Guard off / report / protect (src/assets/js/demo.js).
   // The markup is the finished state of every setting; CSS shows the checked setting (works without
   // JavaScript), and the script replays it on a clock. Times come from content/data/demo.json (guard).
-  function figure(b) {
-    const t = lex(b.body), h = t.find((x) => x.type === 'heading'), rest = t.filter((x) => x !== h);
+  // `rest` is the figure's text equivalent (tokens), shown under "Read this figure as text".
+  function figure(rest) {
     const g = ctx.demo.guard, E = g.events, END = g.end, S = g.segs;
-    const frame = `fig. 1 — ${h.text.replace(/^Figure 1\.\s*/, '').replace(/[*_`]/g, '').toLowerCase()}`;
     const P = (x) => ((x / END) * 100).toFixed(2) + '%', n = (x) => +x.toFixed(2);
     const ALL = 'off report protect', LOST = 'off report';
     // one item on the timeline: `at` is when it appears; a `grow` item draws from `from` to `to` as the playhead passes
@@ -298,7 +238,7 @@ function renderBlocks(page, ctx) {
     ].join('');
     const outAt = { off: E.aWrite + 0.7, report: E.aWrite + 0.5, protect: E.aWrite2 + 0.7 };
     const data = JSON.stringify({ events: E, end: END }).replace(/</g, '\\u003c');
-    return `<div class="fig-wrap g-wrap" data-fig="${esc(frame)}"><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-label="${esc(frame)}">
+    return `<div class="fig-wrap g-wrap" data-fig><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-label="${esc(g.label)}">
         <div class="g-ctl" role="radiogroup" aria-labelledby="g-ctl-name">
           <span class="g-ctl-name mono" id="g-ctl-name">BAiD Guard</span>
           <span class="g-seg3">${g.modes.map((m, i) => `<label class="g-opt"><input type="radio" name="guard" value="${m.id}"${i ? '' : ' checked'} aria-describedby="g-out-${m.id}"><span>${esc(m.name)}</span></label>`).join('')}<i class="g-thumb" aria-hidden="true"></i></span>
@@ -318,23 +258,19 @@ function renderBlocks(page, ctx) {
 
   // Background art slots (decorative, aria-hidden). Art renders only when
   // src/assets/media/<id>.avif|.webp exist (tools/media.mjs); see ctx.art in build.mjs.
-  const ART = (b) => (b.type === 'hero' ? 'hero-bg' : b.type === 'explainer' && b.attrs.id === 'problem' ? 'problem' : b.type === 'diagram' && b.attrs.id === 'approach' ? 'guard'
-    : b.type === 'section' && b.attrs.id === 'next' ? 'bg-next' : b.type === 'stats' && b.attrs.id === 'numbers' ? 'bg-numbers' : b.type === 'waitlist' ? 'bg-waitlist' : null);
+  const ART = { problem: 'problem', approach: 'guard', next: 'bg-next', waitlist: 'bg-waitlist' }; // section id -> art id
   const picture = (id) => {
     const a = ctx.art && ctx.art[id]; if (!a) return '';
     const src = (ext) => a.files.filter((f) => f.ext === ext).map((f) => `/assets/media/${f.name} ${f.w}w`).join(', ');
-    return `<picture class="art" aria-hidden="true"><source type="image/avif" srcset="${src('avif')}" sizes="100vw"><source type="image/webp" srcset="${src('webp')}" sizes="100vw"><img src="/assets/media/${a.files.find((f) => f.ext === 'webp').name}" alt="" width="${a.w}" height="${a.h}" decoding="async"${id === 'hero-bg' ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+    return `<picture class="art" aria-hidden="true"><source type="image/avif" srcset="${src('avif')}" sizes="100vw"><source type="image/webp" srcset="${src('webp')}" sizes="100vw"><img src="/assets/media/${a.files.find((f) => f.ext === 'webp').name}" alt="" width="${a.w}" height="${a.h}" decoding="async" loading="lazy"></picture>`;
   };
   const items = [];
-  for (let i = 0; i < page.blocks.length; i++) {
-    const b = page.blocks[i], next = page.blocks[i + 1];
-    if (b.type === 'hero') { items.push({ b, html: R.hero(b, next && next.type === 'demo' ? next : null) }); if (next && next.type === 'demo') i++; continue; }
-    if (b.type === 'demo') { items.push({ b, html: `<section class="sec"><div class="wrap">${figure(b)}</div></section>` }); continue; }
+  for (const b of page.blocks) {
     if (!R[b.type]) throw new Error(`No template for block type "${b.type}" in ${page.name}.md`);
     items.push({ b, html: R[b.type](b) });
   }
   const out = items.map(({ b, html: h }) => {
-    const art = page.name === 'index' ? picture(ART(b) || '') : '';
+    const art = page.name === 'index' ? picture(ART[b.attrs.id]) : '';
     if (!art) return h;
     return h.replace(/^<section class="([^"]*)"([^>]*)>/, (m, cls, rest) => `<section class="${cls} has-art"${rest}>${art}`);
   });
@@ -366,7 +302,7 @@ export function page(p, ctx) {
   ];
   const data = {
     mode, page: p.slug, md: p.mdRoute, 
-    nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'Approach', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Stories', href: '/#stories' }, { label: 'For your agent', href: '/#connect' }, { label: 'Fit', href: '/#fit' }, { label: 'Open source', href: '/#open' }, { label: 'Team', href: '/#team' }, { label: 'Build log', href: '/company#log' }, { label: 'Questions', href: '/#faq' },
+    nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'How Guard works', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Next: smart reads', href: '/#next' }, { label: 'Questions', href: '/#faq' }, { label: 'Roadmap', href: '/company#roadmap' }, { label: 'Team', href: '/company#team' }, { label: 'Build log', href: '/company#log' },
       ...(launch ? [{ label: 'Install', href: '/#install' }, { label: 'GitHub', href: config.launch.repo }, { label: 'Docs', href: config.launch.docs }] : [{ label: 'Join the waitlist', href: '/#waitlist' }]),
       { label: 'llms.txt', href: '/llms.txt' }, { label: 'agent.json', href: '/.well-known/agent.json' }, { label: `${config.contact.xHandle} on X`, href: config.contact.x }],
   };
@@ -416,7 +352,7 @@ ${introCurtain(lg)}
     <a href="/pricing"${p.slug === 'pricing' ? ' aria-current="page"' : ''}>Pricing</a>
     <div class="menu" data-menu>
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="res-menu">Resources<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="menu-panel" id="res-menu" hidden>${[['/agents', 'For agents', 'A page written for AI agents'], ['/#stories', 'Stories', 'Three teams, the same silent overwrite'], ['/company#log', 'Build log', 'Notes as we build'], ['/#faq', 'Questions', 'Straight answers'], ['/llms.txt', 'llms.txt', 'The site, for language models'], ['/assets/brand/baid-mark-on-ink.svg', 'Brand', 'The mark as SVG']].map(([h, t, d]) => `<a href="${h}"><b>${t}</b><span>${d}</span></a>`).join('')}</div>
+      <div class="menu-panel" id="res-menu" hidden>${[['/agents', 'For agents', 'A page written for AI agents'], ['/company#log', 'Build log', 'Notes as we build'], ['/#faq', 'Questions', 'Straight answers'], ['/llms.txt', 'llms.txt', 'The site, for language models'], ['/assets/brand/baid-mark-on-ink.svg', 'Brand', 'The mark as SVG']].map(([h, t, d]) => `<a href="${h}"><b>${t}</b><span>${d}</span></a>`).join('')}</div>
     </div>
     <a href="/company"${p.slug === 'company' ? ' aria-current="page"' : ''}>Company</a>
   </nav>
@@ -429,7 +365,7 @@ ${introCurtain(lg)}
   </div>
 </div></header>
 <div class="sheet" id="sheet" hidden><nav class="wrap" aria-label="All pages">
-  ${[['/#approach', 'Architecture'], ['/docs', 'Docs'], ['/pricing', 'Pricing'], ['/agents', 'For agents'], ['/#stories', 'Stories'], ['/company#log', 'Build log'], ['/#faq', 'Questions'], ['/company', 'Company'], [config.launch.repo, 'Star on GitHub'], ['/login', 'Log in']].map(([h, t], i) => `<a href="${esc(h)}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('')}
+  ${[['/#approach', 'Architecture'], ['/docs', 'Docs'], ['/pricing', 'Pricing'], ['/agents', 'For agents'], ['/company#log', 'Build log'], ['/#faq', 'Questions'], ['/company', 'Company'], [config.launch.repo, 'Star on GitHub'], ['/login', 'Log in']].map(([h, t], i) => `<a href="${esc(h)}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('')}
   ${launch ? `<a class="btn" href="/#install">Get started</a>` : `<a class="btn" href="/#waitlist">Join waitlist</a>`}
 </nav></div>
 
@@ -456,9 +392,9 @@ ${html}
       <a class="brand" href="/" aria-label="${esc(config.name)} home">${markSvg(lg)}<span>${esc(config.name)}</span></a>
       <p><a class="foot-gh" href="${esc(config.launch.repo)}" rel="noopener">${ICON_STAR}<span>${esc(config.launch.repo.replace(/^https:\/\/github\.com\//, ''))} on GitHub</span></a></p>
     </div>
-    <nav aria-label="Product"><h2 class="mono">Product</h2><a href="/#approach">Architecture</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/#stories">Stories</a><a href="/#fit">Fit</a></nav>
+    <nav aria-label="Product"><h2 class="mono">Product</h2><a href="/#approach">Architecture</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/#numbers">In numbers</a></nav>
     <nav aria-label="Resources"><h2 class="mono">Resources</h2><a href="/agents">For agents</a><a href="/company#log">Build log</a><a href="/#faq">Questions</a><a href="/llms.txt">llms.txt</a><a href="/.well-known/agent.json">agent.json</a><a href="${p.mdRoute}">This page as Markdown</a></nav>
-    <nav aria-label="Company"><h2 class="mono">Company</h2><a href="/company">About</a><a href="/#team">Team</a><a href="/#open">Open source</a><a href="${esc(config.contact.x)}" rel="noopener">${esc(config.contact.xHandle)} on X</a><a href="${esc(config.launch.repo)}" rel="noopener">GitHub</a>${config.contact.email ? `<a href="mailto:${esc(config.contact.email)}">${esc(config.contact.email)}</a>` : ''}<a href="/login">Log in</a></nav>
+    <nav aria-label="Company"><h2 class="mono">Company</h2><a href="/company">About</a><a href="/company#team">Team</a><a href="/company#roadmap">Roadmap</a><a href="${esc(config.contact.x)}" rel="noopener">${esc(config.contact.xHandle)} on X</a><a href="${esc(config.launch.repo)}" rel="noopener">GitHub</a>${config.contact.email ? `<a href="mailto:${esc(config.contact.email)}">${esc(config.contact.email)}</a>` : ''}<a href="/login">Log in</a></nav>
   </div>
   <div class="foot-base mono"><span>© ${ctx.today.slice(0, 4)} ${esc(config.name)}</span><span>Built for people and for agents</span><span class="foot-tools"><button type="button" class="foot-motion" data-motion-toggle aria-pressed="false">Reduce motion</button><button type="button" data-palette-open><span data-mod>Ctrl</span> K</button></span></div>
 </div></div><div class="foot-rule" aria-hidden="true"></div></footer>
