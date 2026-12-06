@@ -76,7 +76,7 @@ function numbers() {
   ScrollTrigger.create({ trigger: pin, start: 'top 80%', end: 'max', once: true, onEnter: () => tl.play() });
 }
 
-// ---- approach: one write travels agents -> Guard -> memory; a stale one stops at Guard and turns orange, then fig. 2's flagged row lights ----
+// ---- approach: one write travels agents -> BAiD -> memory; a stale one stops at BAiD and turns orange, then fig. 2's flagged row lights ----
 function approach() {
   const flow = $('.sec--diagram [data-flow]'), chk = $('.sec--diagram .chk');
   if (!flow || inAgent(flow)) return;
@@ -92,11 +92,11 @@ function approach() {
     const inn = (n) => (row ? { x: n.l, y: n.t + n.h / 2 } : { x: n.l + n.w / 2, y: n.t });
     const [p1, p2] = pk, tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
     tl.to(cards, { opacity: 1, y: 0, duration: M.moment, ease: M.ease, stagger: M.lines, clearProps: 'transform,opacity' }, 0);
-    // the write that passes: agents -> Guard -> memory
+    // the write that passes: agents -> BAiD -> memory
     tl.set(p1, { ...out(a), opacity: 1 }, 0.3).to(p1, { ...inn(g), duration: 0.35 }, 0.3)
       .to(p1, { opacity: 0, duration: M.fb }, '>').set(p1, out(g)).to(p1, { opacity: 1, duration: M.fb })
       .to(p1, { ...inn(m), duration: 0.35 }).to(p1, { opacity: 0, duration: M.fb });
-    // the stale write: stops at Guard, turns orange, then the flagged row lights
+    // the stale write: stops at BAiD, turns orange, then the flagged row lights
     tl.set(p2, { ...out(a), opacity: 1 }, 0.75).to(p2, { ...inn(g), duration: 0.35 }, 0.75)
       .add(() => p2.classList.add('is-stale'))
       .add(() => chk && chk.classList.remove('is-wait'), '+=0.15')

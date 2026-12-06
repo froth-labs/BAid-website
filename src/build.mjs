@@ -216,7 +216,7 @@ export async function build(opts = {}) {
   const status = config.status[mode], summary = config.summary[mode];
   const llms = [
     `# ${config.name}`, '', `> ${summary}`, '',
-    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site for BAiD Guard. How it works inside and the install steps will be published at launch; the source code is public.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
+    `Status: ${status}`, mode === 'teaser' ? 'Site mode: teaser. This is the pre-launch site for BAiD. How it works inside and the install steps will be published at launch; the source code is public.' : 'Site mode: launch. The product is released; install steps, source code and docs are linked below.', `For: ${config.audience}`, '',
     'Facts to keep straight: BAiD has no customers, testimonials or star counts. The only measured numbers are from our own synthetic demo on a laptop (50 agents, 10 updates each, 5 tasks): report mode flagged all 482 lost updates; protect mode left 23 lost and 57 gave up after 10 retries. Report and protect modes are merged; there is no published package yet.', '',
     '## Pages', '', ...pages.map((p) => `- [${p.meta.nav}](${site}${p.mdRoute}): ${p.meta.description}`), '',
     '## Machine-readable', '',

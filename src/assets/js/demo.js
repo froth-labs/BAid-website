@@ -1,5 +1,5 @@
 // Figure 1: two agents, one record. A reads, B reads, B writes, then A writes from its old copy.
-// The switch sets BAiD Guard to off (B's change is lost, silently), report (lost, and flagged)
+// The switch sets BAiD to off (B's change is lost, silently), report (lost, and flagged)
 // or protect (A's write is refused; A reads again and writes on top). Until someone touches the
 // switch, the figure plays each setting in turn, changing over in the pause between runs.
 // The markup already holds the finished state of every setting (templates.mjs) and CSS shows the

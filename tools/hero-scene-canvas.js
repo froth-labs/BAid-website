@@ -1,7 +1,7 @@
 // The hero film, browser side (loaded by tools/hero-scene.mjs into headless Chrome; never shipped to the site).
-// The Guard story in five beats, one idea each, captioned bottom-left:
+// The BAiD story in five beats, one idea each, captioned bottom-left:
 //   1 A and B read v41 · 2 B writes v42 · 3 A writes from its old copy (the orange packet) ·
-//   4 Guard stands up between A and the record, the stale write hits it and is pushed back ·
+//   4 BAiD stands up between A and the record, the stale write hits it and is pushed back ·
 //   5 A re-reads, writes v43, nothing is lost · then everything eases back to the first frame.
 // Canvas 2D with a small perspective camera (1 world unit = 1 px at z = 0), so the type is real Geist text, crisp at any
 // size. Glass is faked the way a compositor does it: each pane blurs a snapshot of everything drawn behind it, adds a
@@ -35,7 +35,7 @@ const S = {
   reread: [8.1, 8.75], flip: [8.72, 9.05], aWrite: [9.15, 9.95], v43: [9.9, 10.75],
   guardOut: [10.85, 11.45], ghostOut: [11.1, 11.6], unwind43: [11.05, 11.35], unwind42: [11.25, 11.55], home: [11.45, 11.97], // reset: v43 and v42 wipe back out, then v41 steps forward
   caps: [[0.25, 1.95, 'A and B read v41'], [2.2, 3.95, 'B writes v42'], [4.2, 5.95, 'A writes from an old copy'],
-    [6.2, 7.95, 'Guard · saw v41, latest v42 → refused'], [8.2, 11.1, 'A re-reads, writes v43 · nothing lost']],
+    [6.2, 7.95, 'BAiD · saw v41, latest v42 → refused'], [8.2, 11.1, 'A re-reads, writes v43 · nothing lost']],
 };
 
 let P, W, H, cv, g, fz, fzg, ly, lyg, mesh, motes, cam, T;
@@ -214,7 +214,7 @@ function packet(pos, color, label, a, k = 1, labelAt = 'above', la = 1) {
   g.restore();
 }
 
-// Guard: a thin upright pane of glass across A's wire, with the site's mesh etched in it. Writes ripple it.
+// BAiD: a thin upright pane of glass across A's wire, with the site's mesh etched in it. Writes ripple it.
 function guardPane(alpha, hits) {
   if (alpha <= 0.002) return;
   const { u, yaw, w: gw, h: gh } = P.guard, c0 = pathA(u), hx = [Math.cos((yaw * Math.PI) / 180), 0, Math.sin((yaw * Math.PI) / 180)];
@@ -251,7 +251,7 @@ function guardPane(alpha, hits) {
     }
     c.restore();
     const [lx, ly0] = proj(at(0, gh / 2));
-    text(c, 'Guard', lx, ly0 - 20 * s, 30 * s, P.bone, 'center', 'GMM');
+    text(c, 'BAiD', lx, ly0 - 20 * s, 30 * s, P.bone, 'center', 'GMM');
   });
 }
 function captions() {
@@ -314,7 +314,6 @@ window.frame = (t) => {
   drawMotes(true);
   const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H * 0.5, H * 0.8);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${P.vignette})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
-  text(g, 'example', P.cap.x, P.cap.top, 24, P.muted);
   captions();
   return cv.toDataURL('image/png');
 };

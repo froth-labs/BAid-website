@@ -2,19 +2,19 @@
 slug: pricing
 nav: Pricing
 og: Pricing
-title: "BAiD Guard pricing: free, open-source core"
-description.teaser: "BAiD Guard is not released, so nothing costs anything yet. The open-source core is free to run yourself. No hosted plan or price has been announced."
-description.launch: "BAiD Guard is open source and free to run yourself. No hosted plan or price has been announced."
+title: "BAiD pricing: free, open-source core"
+description.teaser: "BAiD is not released, so nothing costs anything yet. The open-source core is free to run yourself. No hosted plan or price has been announced."
+description.launch: "BAiD is open source and free to run yourself. No hosted plan or price has been announced."
 ---
 
 ::: pagehead label="Pricing"
 # Free to run. *Nothing to buy yet.*
 
 <!-- teaser -->
-BAiD Guard is not released, so nothing costs anything today. This page says what we can commit to now, and what we have not decided.
+BAiD is not released, so nothing costs anything today. This page says what we can commit to now, and what we have not decided.
 <!-- /teaser -->
 <!-- launch -->
-BAiD Guard is open source. You run it yourself, next to your agents. This page says what is free, and what we have not decided.
+BAiD is open source. You run it yourself, next to your agents. This page says what is free, and what we have not decided.
 <!-- /launch -->
 :::
 
@@ -22,7 +22,7 @@ BAiD Guard is open source. You run it yourself, next to your agents. This page s
 ### Open source
 
 <!-- teaser -->
-**Free.** The core of BAiD Guard is open source. You run it yourself, next to your agents.
+**Free.** The core of BAiD is open source. You run it yourself, next to your agents.
 
 - Self-hosted, on your own machines
 - Sits between your agents and the shared memory you already use
@@ -32,7 +32,7 @@ BAiD Guard is open source. You run it yourself, next to your agents. This page s
 [Join the waitlist](/#waitlist) [View on GitHub]({{launch.repo}})
 <!-- /teaser -->
 <!-- launch -->
-**Free.** The core of BAiD Guard is open source. You run it yourself, next to your agents.
+**Free.** The core of BAiD is open source. You run it yourself, next to your agents.
 
 - Self-hosted, on your own machines
 - Sits between your agents and the shared memory you already use

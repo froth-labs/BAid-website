@@ -13,8 +13,8 @@
   },
 
   "summary": {
-    "teaser": "BAiD Guard sits between AI agents and the memory they share, and catches writes made from an outdated view: it reports them, or refuses them. Your database stays as it is. In development: the source is public, there is a waitlist, and there is nothing to install yet.",
-    "launch": "BAiD Guard is an open-source layer that sits between AI agents and the memory they share. It reports writes made from an outdated view, and in protect mode refuses them. Agents keep two calls, recall and remember. The database stays as it is."
+    "teaser": "BAiD sits between AI agents and the memory they share, and catches writes made from an outdated view: it reports them, or refuses them. Your database stays as it is. In development: the source is public, there is a waitlist, and there is nothing to install yet.",
+    "launch": "BAiD is an open-source layer that sits between AI agents and the memory they share. It reports writes made from an outdated view, and in protect mode refuses them. Agents keep two calls, recall and remember. The database stays as it is."
   },
   "audience": "Engineers building AI agents, platform engineers, technical founders, and AI agents reading on their behalf.",
 

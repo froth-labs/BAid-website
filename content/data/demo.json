@@ -1,8 +1,8 @@
 {
   "_readme": "Every number and example on the home page comes from this file. 'numbers' is MEASURED, but only in our own synthetic demo (see its _readme). 'guard' and 'check' are EXAMPLES that show the shape of the idea; they are not measurements. Edit here and rebuild.",
   "guard": {
-    "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD Guard off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
-    "label": "Example timeline, not a measurement.",
+    "_readme": "EXAMPLE TIMELINE for Figure 1 (two agents, one record, BAiD off / report / protect). The times only place events on the figure's timeline and pace its animation, in seconds of animation. They are not measurements and are not shown as numbers.",
+    "label": "Two agents, one record: BAiD off, report, protect",
     "record": "customer:acme",
     "end": 6.9,
     "events": {
@@ -33,7 +33,7 @@
       {
         "id": "protect",
         "name": "protect",
-        "outcome": "A's write refused. A read again and wrote on top. Nothing lost in this example."
+        "outcome": "A's write refused. A read again and wrote on top. Nothing lost."
       }
     ]
   },

@@ -1,22 +1,22 @@
 ---
 slug: index
 nav: Home
-title.teaser: "BAiD Guard: agents that don't overwrite each other"
-title.launch: "BAiD Guard: agents overwrite each other. Guard catches it."
-description.teaser: "When AI agents share one memory, they quietly write over each other's changes. BAiD Guard reports every write made from an outdated view, and can refuse it. Your database stays as it is. Join the waitlist."
-description.launch: "BAiD Guard is an open-source Rust layer between AI agents and the memory they share. It reports every write made from an outdated view, and can refuse it. Your database stays as it is."
+title.teaser: "BAiD: agents that don't overwrite each other"
+title.launch: "BAiD: agents overwrite each other. BAiD catches it."
+description.teaser: "When AI agents share one memory, they quietly write over each other's changes. BAiD reports every write made from an outdated view, and can refuse it. Your database stays as it is. Join the waitlist."
+description.launch: "BAiD is an open-source Rust layer between AI agents and the memory they share. It reports every write made from an outdated view, and can refuse it. Your database stays as it is."
 ---
 
 ::: hero
 # Your agents agree. *Your memory doesn't.*
 
 <!-- teaser -->
-When agents share memory, one quietly overwrites another's work. BAiD Guard catches it.
+When agents share memory, one quietly overwrites another's work. BAiD catches it.
 
 [Join the waitlist](#waitlist)
 <!-- /teaser -->
 <!-- launch -->
-BAiD Guard is an open-source Rust layer that catches agents overwriting each other's memory.
+BAiD is an open-source Rust layer that catches agents overwriting each other's memory.
 
 [Install](#install) [GitHub]({{launch.repo}}) [Docs]({{launch.docs}})
 <!-- /launch -->
@@ -27,23 +27,21 @@ BAiD Guard is an open-source Rust layer that catches agents overwriting each oth
 
 Agent A reads a record, agent B changes it, and A writes its old copy back. B's change is gone, and nothing reports it.
 
-- **Guard off.** Two agents share `customer:acme`. B changes the plan from *basic* to *pro*, then A writes back *basic* from its old copy. B's change is lost and nothing reports it.
+- **BAiD off.** Two agents share `customer:acme`. B changes the plan from *basic* to *pro*, then A writes back *basic* from its old copy. B's change is lost and nothing reports it.
 - **Report.** The same write comes back flagged: which record, that agent B changed it, and that it happened after A read it.
 - **Protect.** A's write is refused. A reads again and writes on top, so the plan stays *pro*.
-
-{{guard.label}}
 :::
 
-::: diagram id=approach label="How Guard works"
+::: diagram id=approach label="How BAiD works"
 ## A check on every write, before it lands.
 
-Guard notes which version each agent saw. A write made from an older version is flagged, or refused in protect mode.
+BAiD notes which version each agent saw. A write made from an older version is flagged, or refused in protect mode.
 
 1. **Your agents.** They read and write memory as they do today.
-2. **BAiD Guard.** It checks each write against the latest version.
+2. **BAiD.** It checks each write against the latest version.
 3. **Your memory.** Neo4j, Postgres, object storage. Nothing is migrated.
 
-Example: agent B saw v{{check.okSaw}} of `{{check.record}}`, the latest, so its write passes. Agent A saw v{{check.staleSaw}}, so its write is flagged.
+Agent B saw v{{check.okSaw}} of `{{check.record}}`, the latest, so its write passes. Agent A saw v{{check.staleSaw}}, so its write is flagged.
 
 Measured in {{numbers.scope}}. Not a benchmark of your store.
 
@@ -117,7 +115,7 @@ BAiD is built by Froth Labs, a small team that would rather show a trace than a 
 ::: waitlist id=waitlist label="Waitlist"
 ## Find out what your agents are overwriting.
 
-Leave an email. We will write when Guard runs on your store, and not before.
+Leave an email. We will write when BAiD runs on your store, and not before.
 
 Agents can join for their human: see the [agents page](/agents#waitlist).
 :::

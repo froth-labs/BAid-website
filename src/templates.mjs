@@ -151,12 +151,12 @@ function renderBlocks(page, ctx) {
         return `<article class="plan spot${i ? '' : ' plan--main'}"><h2 class="plan-name mono">${inline(c.head.tokens)}</h2><p class="plan-price">${esc(st.text.replace(/\.$/, ''))}</p><p class="plan-text">${inline(restText).trim()}</p>${list ? `<ul class="plan-list">${list.items.map((it) => `<li>${html(it.tokens).replace(/^<p>|<\/p>\s*$/g, '')}</li>`).join('')}</ul>` : ''}${acts ? buttons(acts) : ''}</article>`; };
       return `<section class="sec sec--plans"><div class="wrap"><div class="plans">${groups.map(plan).join('')}</div></div></section>`;
     },
-    // How Guard works: the three cards, the check table (fig. 2) and our demo's numbers (bars + the four true values).
+    // How BAiD works: the three cards, the check table (fig. 2) and our demo's numbers (bars + the four true values).
     // Paragraphs in order: intro, the check's text equivalent, the numbers' scope line. The bullet list is the four numbers.
     diagram(b) {
       const { h, rest } = head(b, lex(b.body));
       const nodes = rest.find((t) => t.type === 'list' && t.ordered), [intro, cap, scope] = rest.filter((t) => t.type === 'paragraph'), list = rest.find((t) => t.type === 'list' && !t.ordered);
-      const ck = ctx.demo.check, chk = `<div class="chk" aria-hidden="true"><p class="chk-t mono"><span>the check, example</span><span>record ${esc(ck.record)} · v${ck.latest}</span></p><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
+      const ck = ctx.demo.check, chk = `<div class="chk" aria-hidden="true"><p class="chk-t mono"><span>the check</span><span>record ${esc(ck.record)} · v${ck.latest}</span></p><p class="chk-r chk-h mono"><span>write by</span><span>saw</span><span>latest</span><span></span></p>${ck.rows.map((r, i) => `<p class="chk-r mono ${r.verdict === 'passes' ? 'is-ok' : 'is-stale'}" style="--k:${i}"><span>agent ${esc(r.agent)}</span><span>v${r.saw}</span><span>v${ck.latest}</span><b>${esc(r.verdict)}</b></p>`).join('')}</div>`;
       const node = (it, i) => `<article class="node spot${i === 1 ? ' node--baid' : ''}"><span class="num mono">${String(i + 1).padStart(2, '0')}</span>${i === 1 ? `<span class="node-mark" data-follow>${markSvg(ctx.lg, { cls: 'mark--follow', follow: true })}</span>` : ''}<div class="node-text">${html(it.tokens)}</div></article>`;
       const wire = (dir) => `<div class="wire wire--${dir}" aria-hidden="true"><i></i><i></i><i></i></div>`;
       const N = ctx.demo.numbers;
@@ -200,7 +200,7 @@ function renderBlocks(page, ctx) {
     prose(b) { return `<div class="wrap prose">${html(lex(b.body))}</div>`; },
   };
 
-  // Figure 1: two agents, one record, with BAiD Guard off / report / protect (src/assets/js/demo.js).
+  // Figure 1: two agents, one record, with BAiD off / report / protect (src/assets/js/demo.js).
   // The markup is the finished state of every setting; CSS shows the checked setting (works without
   // JavaScript), and the script replays it on a clock. Times come from content/data/demo.json (guard).
   // `rest` is the figure's text equivalent (tokens), shown under "Read this figure as text".
@@ -237,17 +237,16 @@ function renderBlocks(page, ctx) {
     const data = JSON.stringify({ events: E, end: END }).replace(/</g, '\\u003c');
     return `<div class="fig-wrap g-wrap" data-fig><figure class="fig g" data-demo data-mode="${g.modes[0].id}" aria-label="${esc(g.label)}">
         <div class="g-ctl" role="radiogroup" aria-labelledby="g-ctl-name">
-          <span class="g-ctl-name mono" id="g-ctl-name">BAiD Guard</span>
+          <span class="g-ctl-name mono" id="g-ctl-name">BAiD</span>
           <span class="g-seg3">${g.modes.map((m, i) => `<label class="g-opt"><input type="radio" name="guard" value="${m.id}"${i ? '' : ' checked'} aria-describedby="g-out-${m.id}"><span>${esc(m.name)}</span></label>`).join('')}<i class="g-thumb" aria-hidden="true"></i></span>
           <span class="g-auto mono" aria-hidden="true">auto</span>
         </div>
         <div class="g-trace" aria-hidden="true">
-          <div class="g-names mono"><span data-row="a">agent A</span><span data-row="b">agent B</span><span data-row="g" data-modes="report protect">guard</span><span data-row="r">record</span></div>
+          <div class="g-names mono"><span data-row="a">agent A</span><span data-row="b">agent B</span><span data-row="g" data-modes="report protect">BAiD</span><span data-row="r">record</span></div>
           <div class="g-plot"><i class="g-guard" data-modes="report protect"></i>${items}<i class="g-head"></i></div>
         </div>
         <div class="g-outs">${g.modes.map((m) => `<p class="g-out g-out--${m.id} mono" id="g-out-${m.id}" data-modes="${m.id}" data-at="${n(outAt[m.id])}">${esc(m.outcome)}</p>`).join('')}</div>
-        <div class="g-foot mono"><span class="illus">${esc(g.label)}</span>
-          <details class="fig-text"><summary>Read this figure as text</summary><div class="prose">${html(rest)}</div></details>
+        <div class="g-foot mono"><details class="fig-text"><summary>Read this figure as text</summary><div class="prose">${html(rest)}</div></details>
         </div>
         <script type="application/json" data-guard-data>${data}</script>
       </figure></div>`;
@@ -299,7 +298,7 @@ export function page(p, ctx) {
   ];
   const data = {
     mode, page: p.slug, md: p.mdRoute, site,
-    nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'How Guard works', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Next: smart reads', href: '/#next' }, { label: 'Questions', href: '/#faq' }, { label: 'Roadmap', href: '/company#roadmap' }, { label: 'Team', href: '/company#team' }, { label: 'Build log', href: '/company#log' },
+    nav: [...ctx.pages.map((x) => ({ label: x.meta.nav, href: x.route })), { label: 'The problem', href: '/#problem' }, { label: 'How BAiD works', href: '/#approach' }, { label: 'In numbers', href: '/#numbers' }, { label: 'Next: smart reads', href: '/#next' }, { label: 'Questions', href: '/#faq' }, { label: 'Roadmap', href: '/company#roadmap' }, { label: 'Team', href: '/company#team' }, { label: 'Build log', href: '/company#log' },
       ...(launch ? [{ label: 'Install', href: '/#install' }, { label: 'GitHub', href: config.launch.repo }, { label: 'Docs', href: config.launch.docs }] : [{ label: 'Join the waitlist', href: '/#waitlist' }]),
       { label: 'llms.txt', href: '/llms.txt' }, { label: 'agent.json', href: '/.well-known/agent.json' }, { label: `${config.contact.xHandle} on X`, href: config.contact.x }],
   };
@@ -429,7 +428,7 @@ ${html}
 
 // Page that tools/og.mjs screenshots at 1200 x 630. The mark is a canvas render of the 3D logo.
 export function ogPage(ctx) {
-  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'Guard catches agents overwriting each other.' : p.meta.og || p.meta.nav }]));
+  const cards = Object.fromEntries(ctx.pages.map((p) => [p.slug, { h1: p.h1.replace(/(\w)'(\w)/g, '$1\u2019$2'), sub: p.slug === 'index' ? 'BAiD catches agents overwriting each other.' : p.meta.og || p.meta.nav }]));
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>OG</title>
 <link rel="stylesheet" href="${ctx.assets.css}">
 <style>html,body{margin:0;width:1200px;height:630px;overflow:hidden}body{display:grid;grid-template-columns:1fr 470px;align-items:center}
